@@ -87,7 +87,7 @@ class DashboardController(
                 val routeConfig = routeConfig()
                 val routeState = mutableState.value.copy(nowMs = clock())
                 routeRecorder.tick(routeState, wallClock(), routeLocation, routeGpsStatus, routeConfig)
-                routeStatusState.value = (if (routeConfig.record) routeGpsStatus else "Útvonalrögzítés kikapcsolva") + " • " + routeSettings.status
+                routeStatusState.value = (if (routeConfig.record) routeGpsStatus else "Útvonalrögzítés kikapcsolva") + " • " + routeSettings.status + " • " + RouteStorage.status(context)
                 val today = calendarDate()
                 if (mutableState.value.today != today) mutableState.update {
                     it.copy(today = today, daily = dailyComputer().summary(today))

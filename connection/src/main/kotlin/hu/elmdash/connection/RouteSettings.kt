@@ -14,7 +14,7 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 data class RouteConfig(val record: Boolean = false, val upload: Boolean = false,
-    val server: String = "", val folder: String = "ELM-Dash", val username: String = "", val password: String = "") {
+    val server: String = "", val folder: String = "ELM-Dash", val username: String = "", val password: String = "", val storageLimitGb: Int = 10) {
     fun destination(): String {
         val base = URI(server.trim())
         require(base.rawPath.orEmpty().split('/').none { it == "." || it == ".." || it.contains("%2e", true) || it.contains("%2f", true) || it.contains("%5c", true) }) { "A WebDAV URL útvonala nem tartalmazhat relatív szegmenst." }
@@ -32,6 +32,10 @@ data class RouteConfig(val record: Boolean = false, val upload: Boolean = false,
 /** Credentials never enter WorkManager input, logs, exports or Android backups. */
 class RouteSettings(context: Context) {
     private val prefs = context.getSharedPreferences("elm-route-settings", Context.MODE_PRIVATE)
+    init {
+        if (prefs.getString("status", "").orEmpty().startsWith("A helyi útvonalnapló elérte a 200 MB"))
+            prefs.edit().putString("status", "A régi 200 MB korlát helyett 10 GB az alapkeret.").apply()
+    }
     var status: String
         get() = prefs.getString("status", "Nincs feltöltés.")!!
         set(value) { prefs.edit().putString("status", value).apply() }
@@ -39,13 +43,14 @@ class RouteSettings(context: Context) {
         val secret = prefs.getString("secret", null)?.let { decrypt(it) }?.let(::JSONObject)
         return RouteConfig(prefs.getBoolean("record", false), prefs.getBoolean("upload", false),
             prefs.getString("server", "")!!, prefs.getString("folder", "ELM-Dash")!!,
-            secret?.optString("username").orEmpty(), secret?.optString("password").orEmpty())
+            secret?.optString("username").orEmpty(), secret?.optString("password").orEmpty(), prefs.getInt("storageLimitGb", 10).coerceIn(1, 50))
     }
     fun save(config: RouteConfig) {
+        require(config.storageLimitGb in 1..50) { "A tárhelykorlát 1–50 GB lehet." }
         if (config.upload) { config.destination(); require(config.username.isNotBlank() && !config.username.contains(':') && config.password.isNotBlank()) { "Felhasználónév és jelszó szükséges." } }
         val secret = encrypt(JSONObject().put("username", config.username).put("password", config.password).toString())
         check(prefs.edit().putBoolean("record", config.record).putBoolean("upload", config.upload)
-            .putString("server", config.server.trim()).putString("folder", config.folder).putString("secret", secret).commit())
+            .putInt("storageLimitGb", config.storageLimitGb).putString("server", config.server.trim()).putString("folder", config.folder).putString("secret", secret).commit())
     }
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }

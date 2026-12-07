@@ -20,7 +20,7 @@ A támogatott adatok: sebesség (OBD), RPM, motorterhelés, vízhőfok, MAP, IAT
 
 A GPS első kérelme a járó motor észlelésekor, majd 60 másodpercenként történik; egy kérelem legfeljebb 20 másodpercig vár. A kapott koordináta mellett időpont, pontosság, kor, valamint ha elérhető, GPS-sebesség és magasság szerepel. A legutóbbi pont legfeljebb 90 másodpercig ismétlődhet az egy másodperces mintákban, azonos fix-időponttal és növekvő korral. A köztes helyeket nem interpoláljuk. Alagútban, beltérben vagy gyenge vételnél nem garantálható percenként új fix.
 
-Az út lezárása a meglévő szabályokat követi: 8 másodperc folyamatos 0 RPM; 180 másodperc friss RPM nélküli kapcsolatvesztés; kézi leállítás/új mérés, illetve új motorindítás észlelése. A zárórekord tartalmazza az út összesítő távolságát, literét, átlagfogyasztását és becsült költségét. A részletes rögzítés útközbeni kikapcsolása lezárja a fájlt, de az összesítő út ettől tovább futhat.
+Az út lezárása a meglévő szabályokat követi: 120 másodperc folyamatos 0 RPM; 180 másodperc friss RPM nélküli kapcsolatvesztés; kézi leállítás/új mérés, illetve új motorindítás észlelése. A zárórekord tartalmazza az út összesítő távolságát, literét, átlagfogyasztását és becsült költségét. A részletes rögzítés útközbeni kikapcsolása lezárja a fájlt, de az összesítő út ettől tovább futhat.
 
 ## Fájl és tárolás
 
@@ -28,7 +28,7 @@ Az út lezárása a meglévő szabályokat követi: 8 másodperc folyamatos 0 RP
 - UTF-8 JSONL: fejléc (`header`, schema 1), minták (`sample`), lezárás (`end`). UTC időbélyegek; a mintákban monotón idő is szerepel.
 - Aktív fájl `.open`, lezárt `.jsonl`. Folyamatmegszakadás után a következő appindítás helyreállítja a befejezett sorokat, a félbehagyott sort eldobja, és `APP_RESTART`, `partial: true` lezárást ír. Ez nem pótolja a kimaradt mérést.
 - Android privát `noBackupFilesDir/routes-v1` könyvtár; nem kerül Android-mentésbe. A normál összesítő napló/CSV nem tartalmaz koordinátát.
-- 200 MB felett nem indul új fájl; az aktív fájl 50 MB-nál szünetelteti a részletes mintavételt, részlegesként zárul. Emiatt a teljes tároló átmenetileg kb. 250 MB lehet. Nincs automatikus régiút-törlés.
+- Alapból 10 GB a helyi összkorlát, 1–50 GB között állítható. 80%-nál értesítés, a korlátnál vagy 500 MB szabad tárhely alatt szünetelés; percenként újraellenőrizve. az aktív fájl 50 MB-nál szünetelteti a részletes mintavételt, részlegesként zárul. A percenkénti ellenőrzés és a HTML-generálás miatt a korlát kis mértékben túlléphető. Nincs automatikus régiút-törlés.
 - A beállításokban a lezárt fájlok ZIP-be exportálhatók és megerősítéssel törölhetők. Az export is pontos helyadatokat tartalmazhat. Az aktív fájl és az összesítő útnapló nem törlődik.
 
 ## Feltöltés és hibaállapotok

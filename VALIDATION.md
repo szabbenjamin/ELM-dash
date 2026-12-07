@@ -470,3 +470,10 @@ Nyilvános Claude FM live HLS: yt-dlp referencia és saját visitor/player resol
 - Teszt: állomás mező JSON-feldolgozás/mentés; régi adatok kompatibilitása; helyadat frissesség/pontosság. `scripts/verify_variants.py`: sikeres, a nem média APK-k korábbi buildből származnak.
 - Fizikai Samsungon a 0.25.0 mediaDebug frissítés telepítve. Tankolás oldal és forrásválasztó vizuálisan ellenőrizve: egy Blokk beolvasása CTA, Fájl feltöltése/Befotózás párbeszéd, szerkeszthető benzinkút mező, teletank checkbox.
 - Nem mentettünk teszttankolást. Az új állomásfelismerés teljes felhős menetét valódi blokkal és az új helyadattal még nem teszteltük; a becslés mentés előtt ellenőrizendő. AA/autós próba ehhez nem történt.
+
+## 0.26.0 — tárhelykorlát és Sentry (2026-12-07)
+- Telefonos diagnózis: a 200 MB belső korlát telt be, a helyengedélyek megvoltak. A 118 korábbi út fájljaihoz nem nyúltunk.
+- Új alapkeret 10 GB, 1–50 GB beállítás; 80%-os figyelmeztetés, korlátnál/500 MB szabad tárhely alatt szünetelés. Határértéktesztek 64 bites méretekkel sikeresek.
+- Sentry DSN validálás és személyes eseménymezők szűrésének tesztje sikeres. Nincs megadott valódi DSN, szerveroldali fogadás nincs igazolva. Crash/ANR éles végponttal nincs próbálva.
+- Connection egységtesztek, mediaDebug build és lint sikeres; verify_variants sikeres (a többi változat korábbi APK-jával).
+- 0.26.0 telepítve fizikai Samsungra. Felületi ellenőrzésnél zárolt képernyő; a feloldást kértük. Valódi autós GPS-próba még szükséges.

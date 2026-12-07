@@ -50,6 +50,7 @@ class RouteRecorder(private val context: Context,
     private var id: String? = null
     private var target: String? = null
     private var capped = false
+    private val storage = RouteStorage(context, directory)
     init {
         scope.launch {
             directory.mkdirs()
@@ -69,6 +70,7 @@ class RouteRecorder(private val context: Context,
             }
             RouteUploads.enqueuePending(context)
             for (tick in queue) runCatching { process(tick) }.onFailure {
+                Diagnostics.report(it, "route-storage")
                 settings.status = "Útvonal mentési hiba; ellenőrizd a szabad tárhelyet."
             }
         }
@@ -83,10 +85,8 @@ class RouteRecorder(private val context: Context,
             finish(t.state.journal.journeys.firstOrNull { it.id == id }, t.wall)
         }
         if (!t.config.record || !RouteJson.running(t.state)) return
+        if (!storage.check(t.config.storageLimitGb)) { capped = true; return }
         if (open == null) {
-            if (directory.walkTopDown().filter { it.isFile }.sumOf { it.length() } >= 200L * 1024 * 1024) {
-                settings.status = "A helyi útvonalnapló elérte a 200 MB korlátot. Exportálj/törölj lezárt naplókat a beállításokban."; return
-            }
             capped = false
             id = active!!.id
             target = if (t.config.upload) t.config.targetId() else null

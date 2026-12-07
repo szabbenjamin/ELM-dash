@@ -12,7 +12,7 @@ import hu.elmdash.connection.DashboardGraph
 import hu.elmdash.dashboard.ElmDashboard
 
 class ElmApplication : Application() {
-    override fun onCreate() { super.onCreate(); DashboardGraph.get(this); initializeAutoConnection(this) }
+    override fun onCreate() { super.onCreate(); hu.elmdash.connection.Diagnostics.initialize(this); DashboardGraph.get(this); initializeAutoConnection(this) }
 }
 
 class MainActivity : ComponentActivity() {

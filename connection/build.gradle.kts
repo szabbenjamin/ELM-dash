@@ -8,6 +8,7 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies {
+    implementation("io.sentry:sentry-android-core:8.67.0")
     api(project(":trip"))
     api(project(":traffic"))
     api(libs.coroutines.android)

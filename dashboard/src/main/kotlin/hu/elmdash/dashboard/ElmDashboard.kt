@@ -48,6 +48,7 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var trafficSettingsOpen by rememberSaveable { mutableStateOf(false) }
+    var diagnosticsOpen by rememberSaveable { mutableStateOf(false) }
     var routeSettingsOpen by rememberSaveable { mutableStateOf(false) }
     var fuelSettingsOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(openFuelRequest) {
@@ -59,7 +60,7 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
             fuelSettingsOpen = false
         }
     }
-    BackHandler(settingsOpen) { if (trafficSettingsOpen) trafficSettingsOpen = false else if (routeSettingsOpen) routeSettingsOpen = false else if (fuelSettingsOpen) fuelSettingsOpen = false else settingsOpen = false }
+    BackHandler(settingsOpen) { if (diagnosticsOpen) diagnosticsOpen = false else if (trafficSettingsOpen) trafficSettingsOpen = false else if (routeSettingsOpen) routeSettingsOpen = false else if (fuelSettingsOpen) fuelSettingsOpen = false else settingsOpen = false }
     val stop = {
         AutoObd.pause(context)
         controller.stop()
@@ -82,9 +83,9 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("ELM / DASH", fontWeight = FontWeight.Black, fontSize = 23.sp, letterSpacing = 2.sp)
-                        Text(when (autoSurface) { "media" -> "ANDROID AUTO MÉDIA  ·  0.25.0"; "unsupported" -> "ANDROID AUTO LAB  ·  0.25.0"; else -> "DIRECT BLUETOOTH OBD  ·  0.25.0" }, color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
+                        Text(when (autoSurface) { "media" -> "ANDROID AUTO MÉDIA  ·  0.26.0"; "unsupported" -> "ANDROID AUTO LAB  ·  0.26.0"; else -> "DIRECT BLUETOOTH OBD  ·  0.26.0" }, color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
                     }
-                    if (settingsOpen) IconButton(onClick = { if (trafficSettingsOpen) trafficSettingsOpen = false else if (routeSettingsOpen) routeSettingsOpen = false else if (fuelSettingsOpen) fuelSettingsOpen = false else settingsOpen = false },
+                    if (settingsOpen) IconButton(onClick = { if (diagnosticsOpen) diagnosticsOpen = false else if (trafficSettingsOpen) trafficSettingsOpen = false else if (routeSettingsOpen) routeSettingsOpen = false else if (fuelSettingsOpen) fuelSettingsOpen = false else settingsOpen = false },
                         modifier = Modifier.semantics { contentDescription = "Vissza" }) { Text("←", fontSize = 26.sp) }
                     else IconButton(onClick = { settingsOpen = true; fuelSettingsOpen = false; routeSettingsOpen = false; trafficSettingsOpen = false },
                         modifier = Modifier.semantics { contentDescription = "Kapcsolat és beállítások" }) { Text("⚙", fontSize = 28.sp) }
@@ -95,10 +96,12 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
                         modifier = Modifier.padding(bottom = 12.dp))
                 }
                 if (settingsOpen) {
-                    if (trafficSettingsOpen) TrafficSettingsScreen()
+                    if (diagnosticsOpen) DiagnosticsScreen()
+                    else if (trafficSettingsOpen) TrafficSettingsScreen()
                     else if (routeSettingsOpen) RouteSettingsScreen(controller)
                     else if (fuelSettingsOpen) FuelSettingsScreen(controller, state)
                     else {
+                        TextButton(onClick = { diagnosticsOpen = true }) { Text("Hibajelentés · Sentry →") }
                         TextButton(onClick = { trafficSettingsOpen = true }) { Text("Útinform →") }
                         TextButton(onClick = { routeSettingsOpen = true }) { Text("Útvonal és WebDAV →") }
                         TextButton(onClick = { fuelSettingsOpen = true }) { Text("Fogyasztás és autó beállításai →") }

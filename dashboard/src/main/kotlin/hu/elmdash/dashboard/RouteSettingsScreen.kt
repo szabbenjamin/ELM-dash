@@ -30,6 +30,18 @@ import java.util.zip.ZipOutputStream
 fun RouteSettingsScreen(controller: DashboardController) {
     val context = LocalContext.current
     val initial = remember { controller.routeConfig() }
+    var storageUsage by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        while (true) {
+            storageUsage = withContext(Dispatchers.IO) {
+                val dir = RouteRecorder.directory(context)
+                val used = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+                String.format(java.util.Locale.forLanguageTag("hu-HU"), "Útvonalnaplók: %.2f GB · szabad tárhely: %.1f GB", used / 1e9, dir.usableSpace / 1e9)
+            }
+            kotlinx.coroutines.delay(60_000)
+        }
+    }
+    var storageLimit by remember { mutableStateOf(initial.storageLimitGb.toString()) }
     var record by remember { mutableStateOf(initial.record) }
     var upload by remember { mutableStateOf(initial.upload) }
     var server by remember { mutableStateOf(initial.server) }
@@ -77,6 +89,9 @@ fun RouteSettingsScreen(controller: DashboardController) {
             else context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}")))
         }) { Text("Háttérbeli hely: Mindig engedélyezett") }
         Text("Android 10-től a GPS-rögzítéshez a Mindig engedélyezett helyhozzáférés is szükséges, hogy Android Auto-ról automatikusan indulhasson. Engedély nélkül az OBD-adatok továbbra is menthetők; a GPS hiányát jelöljük.")
+        Text(storageUsage)
+        OutlinedTextField(storageLimit, { storageLimit = it.filter(Char::isDigit).take(2) }, label = { Text("Útvonalnapló korlátja (GB, 1–50)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+        Text("Alapérték: 10 GB. 80%-nál értesítünk. Régi utat nem törlünk automatikusan; 500 MB szabad telefonos tárhelyet fenntartunk.")
         HorizontalDivider()
         Row { Switch(upload, { upload = it }); Text("Automatikus feltöltés út végén", Modifier.padding(12.dp)) }
         Text("Csak az engedélyezés után rögzített utak kerülnek a megadott célhelyre. HTTPS és WebDAV írási jog kell. Mobilinternetet is használhat; offline sorban várakozik.")
@@ -85,7 +100,7 @@ fun RouteSettingsScreen(controller: DashboardController) {
         OutlinedTextField(user, { user = it }, label = { Text("Felhasználónév") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(password, { password = it }, label = { Text("Jelszó / alkalmazásjelszó") }, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth(), singleLine = true)
         Button(onClick = {
-            runCatching { controller.saveRouteConfig(RouteConfig(record, upload, server, folder, user, password)) }
+            runCatching { controller.saveRouteConfig(RouteConfig(record, upload, server, folder, user, password, storageLimit.toIntOrNull() ?: 0)) }
                 .onSuccess { message = "Mentve. A GPS-beállítás érvényesítéséhez indítsd újra az OBD-kapcsolatot." }
                 .onFailure { message = it.message ?: "A beállítás nem menthető." }
         }) { Text("Beállítások mentése") }
