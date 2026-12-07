@@ -477,3 +477,6 @@ Nyilvános Claude FM live HLS: yt-dlp referencia és saját visitor/player resol
 - Sentry DSN validálás és személyes eseménymezők szűrésének tesztje sikeres. Nincs megadott valódi DSN, szerveroldali fogadás nincs igazolva. Crash/ANR éles végponttal nincs próbálva.
 - Connection egységtesztek, mediaDebug build és lint sikeres; verify_variants sikeres (a többi változat korábbi APK-jával).
 - 0.26.0 telepítve fizikai Samsungra. Felületi ellenőrzésnél zárolt képernyő; a feloldást kértük. Valódi autós GPS-próba még szükséges.
+
+### 0.26.0 Sentry végponti próba — 2026-12-07
+A felhasználó saját Sentry szerverén Android projekt létrehozva; a telefonos beállítási oldalon DSN mentve és küldés engedélyezve. A Tesztjelentés küldése gomb eseménye megjelent a szerver Issues nézetében (Diagnostics.test, IllegalStateException, egy esemény). A nyers hibaüzenet eltávolítása a szerveren is látható. A DSN nem került forráskódba. Valódi összeomlást/ANR-t nem idéztünk elő.
