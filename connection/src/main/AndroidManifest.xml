@@ -20,6 +20,7 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/car_widget_info" />
         </receiver>
         <service android:name="hu.elmdash.connection.TrafficService" android:exported="false" android:foregroundServiceType="location" />
+        <service android:name="hu.elmdash.connection.NearbyService" android:exported="false" android:foregroundServiceType="location" />
         <receiver android:name="hu.elmdash.connection.CarBluetoothReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />

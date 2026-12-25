@@ -46,6 +46,8 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var nearbyOpen by rememberSaveable { mutableStateOf(false) }
+    BackHandler(nearbyOpen) { nearbyOpen = false }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
     var trafficSettingsOpen by rememberSaveable { mutableStateOf(false) }
     var diagnosticsOpen by rememberSaveable { mutableStateOf(false) }
@@ -53,6 +55,7 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
     var fuelSettingsOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(openFuelRequest) {
         if (openFuelRequest > 0) {
+            nearbyOpen = false
             tab = 1
             settingsOpen = false
             trafficSettingsOpen = false
@@ -72,7 +75,7 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
         Scaffold(containerColor = Ink, bottomBar = {
             NavigationBar(containerColor = Ink, tonalElevation = 0.dp) {
                 (listOf("Műszerfal", "Üzemanyag", "Napló", "Szerviz") + if (radioContent != null) listOf("Rádió") else emptyList()).forEachIndexed { i, title ->
-                    NavigationBarItem(selected = !settingsOpen && tab == i, onClick = { tab = i; settingsOpen = false; fuelSettingsOpen = false; routeSettingsOpen = false; trafficSettingsOpen = false },
+                    NavigationBarItem(selected = !settingsOpen && tab == i, onClick = { tab = i; nearbyOpen = false; settingsOpen = false; fuelSettingsOpen = false; routeSettingsOpen = false; trafficSettingsOpen = false },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Lime, selectedTextColor = Lime,
                             indicatorColor = Lime.copy(alpha = 0.15f), unselectedIconColor = Muted, unselectedTextColor = Muted),
                         icon = { Text(listOf("◫", "◔", "▤", "⚒", "♫")[i], fontSize = 23.sp) }, label = { Text(title) })
@@ -83,9 +86,10 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("ELM / DASH", fontWeight = FontWeight.Black, fontSize = 23.sp, letterSpacing = 2.sp)
-                        Text(when (autoSurface) { "media" -> "ANDROID AUTO MÉDIA  ·  0.26.0"; "unsupported" -> "ANDROID AUTO LAB  ·  0.26.0"; else -> "DIRECT BLUETOOTH OBD  ·  0.26.0" }, color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
+                        Text(when (autoSurface) { "media" -> "ANDROID AUTO MÉDIA  ·  0.27.0"; "unsupported" -> "ANDROID AUTO LAB  ·  0.27.0"; else -> "DIRECT BLUETOOTH OBD  ·  0.27.0" }, color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
                     }
-                    if (settingsOpen) IconButton(onClick = { if (diagnosticsOpen) diagnosticsOpen = false else if (trafficSettingsOpen) trafficSettingsOpen = false else if (routeSettingsOpen) routeSettingsOpen = false else if (fuelSettingsOpen) fuelSettingsOpen = false else settingsOpen = false },
+                    if (nearbyOpen) IconButton(onClick = { nearbyOpen = false }, modifier = Modifier.semantics { contentDescription = "Vissza" }) { Text("←", fontSize = 26.sp) }
+                    else if (settingsOpen) IconButton(onClick = { if (diagnosticsOpen) diagnosticsOpen = false else if (trafficSettingsOpen) trafficSettingsOpen = false else if (routeSettingsOpen) routeSettingsOpen = false else if (fuelSettingsOpen) fuelSettingsOpen = false else settingsOpen = false },
                         modifier = Modifier.semantics { contentDescription = "Vissza" }) { Text("←", fontSize = 26.sp) }
                     else IconButton(onClick = { settingsOpen = true; fuelSettingsOpen = false; routeSettingsOpen = false; trafficSettingsOpen = false },
                         modifier = Modifier.semantics { contentDescription = "Kapcsolat és beállítások" }) { Text("⚙", fontSize = 28.sp) }
@@ -95,7 +99,8 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
                     Text("Nincs kapcsolat az autóval", color = Amber, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(bottom = 12.dp))
                 }
-                if (settingsOpen) {
+                if (nearbyOpen) NearbyScreen()
+                else if (settingsOpen) {
                     if (diagnosticsOpen) DiagnosticsScreen()
                     else if (trafficSettingsOpen) TrafficSettingsScreen()
                     else if (routeSettingsOpen) RouteSettingsScreen(controller)
@@ -108,7 +113,7 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
                         ConnectionScreen(controller, state, autoSurface, onStarted = { settingsOpen = false; tab = 0 })
                     }
                 } else when (tab) {
-                    0 -> TelemetryScreen(state, parkingPreview = parkingPreview, onConnect = { settingsOpen = true; fuelSettingsOpen = false; routeSettingsOpen = false })
+                    0 -> TelemetryScreen(state, parkingPreview = parkingPreview, onNearby = { nearbyOpen = true }, onConnect = { settingsOpen = true; fuelSettingsOpen = false; routeSettingsOpen = false })
                     1 -> FuelScreen(controller, state)
                     2 -> JournalScreen(controller, state)
                     3 -> MaintenanceScreen(state.journal.journeys)
@@ -137,11 +142,12 @@ private fun Status(state: DashboardState) {
 }
 
 @Composable
-private fun TelemetryScreen(state: DashboardState, parkingPreview: Boolean, onConnect: () -> Unit) {
+private fun TelemetryScreen(state: DashboardState, parkingPreview: Boolean, onNearby: () -> Unit, onConnect: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val columns = if (maxWidth >= 800.dp) 4 else if (maxWidth >= 600.dp) 3 else 2
         LazyVerticalGrid(columns = GridCells.Fixed(columns), verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
+            item(span = { GridItemSpan(maxLineSpan) }) { NearbySummary(onNearby) }
             item(span = { GridItemSpan(maxLineSpan) }) { ParkingCard(parkingPreview) }
             item(span = { GridItemSpan(maxLineSpan) }) { Status(state) }
             if (!state.active) item(span = { GridItemSpan(maxLineSpan) }) {

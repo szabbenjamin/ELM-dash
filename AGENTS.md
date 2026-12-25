@@ -1,6 +1,6 @@
 # Fejlesztő agentek belépési pontja
 
-Ez az ELM Dash Android-projekt. A felhasználó elsődleges célpontja **Android Auto**, a telefon kísérőfelület. Az aktuális átadás dátuma 2026-10-26, appverzió 0.26.0.
+Ez az ELM Dash Android-projekt. A felhasználó elsődleges célpontja **Android Auto**, a telefon kísérőfelület. Az aktuális átadás dátuma 2026-12-25, appverzió 0.27.0.
 
 ## Kezdés
 
@@ -8,6 +8,38 @@ Ez az ELM Dash Android-projekt. A felhasználó elsődleges célpontja **Android
 2. A [VALIDATION.md](VALIDATION.md) különíti el az automatizált tesztet, a telefonos próbát és a valódi autós visszaigazolást. Egy korábbi autós próba nem bizonyít egy későbbi verziót.
 3. Build/telepítés: [README.md](README.md). GitHub: [docs/GITHUB.md](docs/GITHUB.md).
 4. A kód az aktuális implementáció forrása; az átadás az elfogadott termékigényt rögzíti. Eltérésnél keresd meg az okot, ne tekintsd a régi README bekezdéseit új felhasználói kérésnek.
+
+## Kötelező telefonos aláírás és adatmegőrző frissítés
+
+A felhasználó telefonjára a 0.27.0 verziótól mindig az alábbi, ellenőrzött kulccsal aláírt `mediaDebug` APK-t telepítsd. Csomag: `hu.elmdash.app.media`. A Gradle automatikusan generált debug kulcsa élesítésre nem használható.
+
+- PKCS12 fájl: `$HOME/Library/Application Support/ELM Dash/Signing/media.p12`, alias: `androiddebugkey`.
+- A jelszó a macOS Kulcskarikában van. Szolgáltatás: `ELM Dash Android signing`, fiók: `hu.elmdash.app.media`. Ne írd ki, ne naplózd, ne tedd a repóba, Gradle-konfigurációba vagy parancssori argumentumba.
+- Az aláíró tanúsítvány elvárt SHA-256-ujjlenyomata: `aa459075e76c38a0c0ac3fad99b6c4e23858c57466833840c94f53b12e171c90`.
+
+1. Buildeld a `:app:assembleMediaDebug` változatot. A következő parancsokat a repó gyökeréből, beállított `ANDROID_HOME` mellett futtasd. Az aláírt APK külön, privát ideiglenes mappába kerül.
+2. Azonosítsd a felhasználó telefonját, majd az `adb -s "$SERIAL" shell pm path hu.elmdash.app.media` által jelzett `base.apk` fájlt másold ki az `adb -s "$SERIAL" pull` paranccsal. Az alábbi aláírás után mindkét APK-n futtasd az `apksigner verify --print-certs` ellenőrzést. Mindkét tanúsítvány SHA-256 értékének a fenti értékkel kell egyeznie.
+
+```sh
+(
+  set +x
+  set -eu
+  umask 077
+  out="$(mktemp -d)"
+  signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+  ELM_PASS="$(security find-generic-password -a hu.elmdash.app.media -s 'ELM Dash Android signing' -w)"
+  export ELM_PASS
+  "$signer" sign --ks "$HOME/Library/Application Support/ELM Dash/Signing/media.p12" \
+    --ks-key-alias androiddebugkey --ks-pass env:ELM_PASS --key-pass env:ELM_PASS \
+    --out "$out/media-signed.apk" app/build/outputs/apk/media/debug/app-media-debug.apk
+  unset ELM_PASS
+  "$signer" verify --print-certs "$out/media-signed.apk"
+  printf '%s\n' "$out/media-signed.apk"
+)
+```
+
+3. Csak egyező aláírás, azonos csomag és megfelelő verziókód esetén frissíts az `adb -s "$SERIAL" install -r` paranccsal, a fenti **media-signed.apk** fájlt használva. Olvasd vissza a verziót és ellenőrizd az adatok megmaradását.
+4. Hiányzó kulcs, eltérő aláírás vagy sikertelen frissítés esetén állj meg és jelezd a felhasználónak. Tilos az alkalmazás eltávolítása, az adatok törlése vagy másik kulcs használata kerülőútként.
 
 ## Megőrzendő viselkedés
 

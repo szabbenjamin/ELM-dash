@@ -31,6 +31,7 @@ object TrafficRuntime {
     fun connectionChanged(context: Context, connected: Boolean) {
         if (aaConnected == connected) return
         aaConnected = connected
+        NearbyRuntime.connectionChanged(context, connected)
         if (connected) start(context, background = true) else stop(context)
     }
     fun start(context: Context, background: Boolean = false) {

@@ -383,3 +383,9 @@ A felhasználó kifejezetten kérte a GPS és blokk alapú kútazonosítást. Cs
 ## 0.26.0 — tárhely és Sentry (2026-12-07)
 A régi 200 MB-os összkorlát helyett 10 GB az alap (decimális GB), 1–50 GB között állítható az Útvonal és WebDAV oldalon. Nem törlünk régi utat. 80%-nál helyi értesítés, 100%-nál vagy 500 MB alatti szabad tárhelynél szünetelés, percenként újraellenőrizve. Az egy út 50 MB korlátja megmarad.
 Sentry: külön beállítás, alapból kikapcsolt, saját HTTPS DSN. Android core SDK, kézi inicializálás. Crash/ANR és útvonalírási hiba; nyers exception szöveg, user, request, extra, breadcrumbs törölve; screenshot/replay/tracing nincs. Váltás/kikapcsolás törli a SDK helyi várólistáját. Tesztgomb sorba állít, szerveroldali fogadás csak valódi DSN-nel igazolható.
+
+## 0.27.0 — Közeli események
+
+A felhasználó a telefon aktuális GPS-helyét választotta, HA nélkül. A Műszerfal tetejéről nyíló lista külön NearbyService helyfigyelő szolgáltatást és nearby beállításokat használ. A régi NAP, az OBD, az útvonalnapló és a rádiós AA felület változatlan. A kézi indítás leállításig tart. Az opcionális AA-indítás a TrafficRuntime kapcsolati jelét követi. A források és az értesítések használatát a README ismerteti.
+
+A három országos végpont párhuzamosan frissül. A 15 percnél régebbi forrás, a 20 másodpercnél régebbi vagy 100 méternél pontatlanabb GPS-jel nem használható. A lezárult és jövőbeli események, munkák, három napnál hosszabb közúti korlátozások kimaradnak. Vég nélküli baleset utolsó frissítéstől 3 óráig, katasztrófavédelmi bejegyzés legfeljebb 24 óráig látszik. Az azonos útszámú közúti kiegészítések 500 m-en belül kapcsolódnak a fő eseményhez. Ez közelítés, egymás melletti különálló akadályokat is összevonhat. A források nem hivatalos kliensfelülete változhat.

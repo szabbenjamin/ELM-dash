@@ -480,3 +480,9 @@ Nyilvános Claude FM live HLS: yt-dlp referencia és saját visitor/player resol
 
 ### 0.26.0 Sentry végponti próba — 2026-12-07
 A felhasználó saját Sentry szerverén Android projekt létrehozva; a telefonos beállítási oldalon DSN mentve és küldés engedélyezve. A Tesztjelentés küldése gomb eseménye megjelent a szerver Issues nézetében (Diagnostics.test, IllegalStateException, egy esemény). A nyers hibaüzenet eltávolítása a szerveren is látható. A DSN nem került forráskódba. Valódi összeomlást/ANR-t nem idéztünk elő.
+
+## 0.27.0 — Közeli események
+
+125 sikeres teszt (traffic 25, connection 56, auto-media 44), mediaDebug lint és a négy változat buildje, verify_variants.py sikeres. Android 15 emulátoron mediaDebug, élő országos adatok és szimulált GPS. Ellenőrizve a műszerfali belépés, az összevont baleset helyszíneléssel, sávlezárással és várható véggel, az akadályok kapcsolója, a tűzeset, a távolságváltozás, a helyi értesítés, a kézi leállítás és az emulátoros frissítést túlélő beállítások. Az autós AA-indítás, a külső térképes megnyitás és a hosszú háttérfutás még nincs igazolva.
+
+Fizikai telefonon a 0.27.0 mediaDebug telepítése és az adatok visszaállítása sikeres. Indítás előtt az összes mentett fájl SHA-256 értéke egyezett. A napló, tankolások, blokkfotók, GPS-fájlok, napi és szervizadatok, rádiókedvencek betöltését ellenőriztük. Az egyszeri aláírásváltás miatt a ChatGPT, WebDAV és NAP hitelesítését újra meg kell adni. A további frissítésekhez az AGENTS.md aláírási eljárása kötelező.

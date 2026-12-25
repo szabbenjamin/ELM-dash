@@ -5,6 +5,18 @@ Az **ELM Dash** egy magyar nyelvű Android-alkalmazás, amely Bluetooth ELM327 O
 Az Android Auto-megjelenítés a rádió médiafelületét használó **kísérleti megoldás**. Az elérhető adatok az autótól és az adaptertől függenek; a számított fogyasztás és tankszint becslés.
 
 
+## Közeli események (0.27.0)
+
+A telefonon válaszd a **Műszerfal → Közeli események → Indítás** gombot, majd engedélyezd a pontos helyet. A figyelés alapból ki van kapcsolva. A kézi figyelés a háttérben is fut, amíg az oldalon vagy az állandó értesítésben le nem állítod. Az opcionális Android Auto-indítás mindig engedélyezett pontos helyet igényel, és leválasztáskor leáll. Az Android korlátozhatja a háttérből indulást.
+
+- A közúti sugár alapból 15 km, a katasztrófavédelmi 7 km. Külön állíthatók 1–100 km között. A távolság légvonalban értendő, útvonaltól és menetiránytól függetlenül.
+- A közúti akadályok kikapcsolásakor a balesetek, a hozzájuk tartozó helyszínelés és a katasztrófavédelmi események megmaradnak. A műszerfali kártya a legközelebbi balesetet emeli ki. A vonás hiányzó adatot jelöl.
+- Az értesítések külön bekapcsolhatók. Az első lista csendes, utána a figyelés során először megjelenő találatokra érkezik helyi Android-értesítés. Mozgás és sugárnövelés is hozhat új találatot.
+- A telefon 5 percenként országos listákat tölt le. A figyelés a GPS-helyet csak memóriában használja. A térkép és a forrás gombja a kiválasztott esemény helyét vagy azonosítóját nyitja meg külső alkalmazásban.
+- Home Assistant és NAP-regisztráció nélkül működik. A korábbi NAP-beállítás és az AA rádiósor változatlan. Az adatok hiányosak lehetnek, a lista nem helyettesíti a hivatalos riasztásokat.
+
+Adatforrások: [Útinform](https://www.utinform.hu/) és [Katasztrófavédelem](https://www.katasztrofavedelem.hu/modules/vesz/esemenyterkep). Az adatfeldolgozás mintája a [ha-kozeli-esemenyek](https://github.com/christophv32/ha-kozeli-esemenyek/tree/ab5d578) projekt volt ([MIT-licenc](docs/ha-kozeli-esemenyek-LICENSE.txt)).
+
 ## Tankolás, parkolóhely és szerviz (0.17.4)
 
 - **Tankolás:** helyi blokkfelismerés (ML Kit), szerkeszthető benzintípus, liter és kedvezmény utáni üzemanyagár. Mentés előtt összesítő és tele-megerősítés; a fotó nem kerül felhőbe. Bizonytalan vagy vegyes kedvezményt kézzel kell ellenőrizni. Két teletankolás összevethető a becsült fogyasztással.
