@@ -42,6 +42,15 @@ class DavFailure(val code: Int) : Exception("WebDAV HTTP $code") {
 class WebDavClient(private val client: OkHttpClient = OkHttpClient.Builder()
     .followRedirects(false).followSslRedirects(false).connectTimeout(20, TimeUnit.SECONDS)
     .readTimeout(30, TimeUnit.SECONDS).writeTimeout(30, TimeUnit.SECONDS).callTimeout(90, TimeUnit.SECONDS).build()) {
+    /** Check the base collection without creating folders or sending route data. */
+    fun checkAccess(config: RouteConfig) {
+        config.destination()
+        require(config.username.isNotBlank() && ':' !in config.username && config.password.isNotBlank())
+        val base = URI(config.server.trim()).toASCIIString().trimEnd('/') + "/"
+        val status = request(config, base, "PROPFIND")
+        if (status != 207) throw DavFailure(status)
+    }
+
     fun upload(config: RouteConfig, file: File) {
         val destination = config.destination()
         val base = URI(config.server.trim()).toASCIIString().trimEnd('/') + "/"
@@ -58,6 +67,7 @@ class WebDavClient(private val client: OkHttpClient = OkHttpClient.Builder()
     internal fun request(config: RouteConfig, url: String, method: String, file: File? = null): Int {
         val body = file?.asRequestBody((if (file.extension == "html") "text/html; charset=utf-8" else "application/x-ndjson; charset=utf-8").toMediaType()) ?: ByteArray(0).toRequestBody()
         val request = Request.Builder().url(url).method(method, body)
+            .apply { if (method == "PROPFIND") header("Depth", "0") }
             .header("Authorization", "Basic " + Base64.getEncoder().encodeToString("${config.username}:${config.password}".toByteArray(Charsets.UTF_8))).build()
         return client.newCall(request).execute().use { it.code }
     }

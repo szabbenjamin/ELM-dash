@@ -486,3 +486,7 @@ A felhasználó saját Sentry szerverén Android projekt létrehozva; a telefono
 125 sikeres teszt (traffic 25, connection 56, auto-media 44), mediaDebug lint és a négy változat buildje, verify_variants.py sikeres. Android 15 emulátoron mediaDebug, élő országos adatok és szimulált GPS. Ellenőrizve a műszerfali belépés, az összevont baleset helyszíneléssel, sávlezárással és várható véggel, az akadályok kapcsolója, a tűzeset, a távolságváltozás, a helyi értesítés, a kézi leállítás és az emulátoros frissítést túlélő beállítások. Az autós AA-indítás, a külső térképes megnyitás és a hosszú háttérfutás még nincs igazolva.
 
 Fizikai telefonon a 0.27.0 mediaDebug telepítése és az adatok visszaállítása sikeres. Indítás előtt az összes mentett fájl SHA-256 értéke egyezett. A napló, tankolások, blokkfotók, GPS-fájlok, napi és szervizadatok, rádiókedvencek betöltését ellenőriztük. Az egyszeri aláírásváltás miatt a ChatGPT, WebDAV és NAP hitelesítését újra meg kell adni. A további frissítésekhez az AGENTS.md aláírási eljárása kötelező.
+
+## 0.27.1 — Bejelentkezés és fiókok
+
+A connection tesztek, mediaDebug lint, négy változat buildje és a változatok elkülönítésének ellenőrzése sikeres. Emulátoron megnyílt a ChatGPT bejelentkezési oldal, a WebDAV űrlap és a NAP beállítása. Valós fiókkal a belépést és a feltöltést nem teszteltük. Azonos tanúsítvánnyal, adatmegőrző frissítéssel telepítve a fizikai telefonra. Mind a 444 ellenőrzött beállítás-, útvonal- és fotófájl egyezett, indítás után csak az Android belső ActivityThread.IDS.xml változott.

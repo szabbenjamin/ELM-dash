@@ -389,3 +389,7 @@ Sentry: külön beállítás, alapból kikapcsolt, saját HTTPS DSN. Android cor
 A felhasználó a telefon aktuális GPS-helyét választotta, HA nélkül. A Műszerfal tetejéről nyíló lista külön NearbyService helyfigyelő szolgáltatást és nearby beállításokat használ. A régi NAP, az OBD, az útvonalnapló és a rádiós AA felület változatlan. A kézi indítás leállításig tart. Az opcionális AA-indítás a TrafficRuntime kapcsolati jelét követi. A források és az értesítések használatát a README ismerteti.
 
 A három országos végpont párhuzamosan frissül. A 15 percnél régebbi forrás, a 20 másodpercnél régebbi vagy 100 méternél pontatlanabb GPS-jel nem használható. A lezárult és jövőbeli események, munkák, három napnál hosszabb közúti korlátozások kimaradnak. Vég nélküli baleset utolsó frissítéstől 3 óráig, katasztrófavédelmi bejegyzés legfeljebb 24 óráig látszik. Az azonos útszámú közúti kiegészítések 500 m-en belül kapcsolódnak a fő eseményhez. Ez közelítés, egymás melletti különálló akadályokat is összevonhat. A források nem hivatalos kliensfelülete változhat.
+
+## 0.27.1 — Bejelentkezés és fiókok
+
+Műszerfal → Bejelentkezés és fiókok. A ChatGPT böngészős belépése blokkfotó nélkül indítható. A WebDAV a mentett alapcímet és mappát használja, a jelszót újból be kell írni. A mentés előtt az alapcímet PROPFIND kéréssel ellenőrzi (Depth 0, HTTP 207), írási jogot nem tesztel. A feltöltés külön kapcsolható. A NAP-portálon kapott HTTP Pull link a régi Útinform-beállításba kerül. A Közeli események egyik fiókot sem igényli.

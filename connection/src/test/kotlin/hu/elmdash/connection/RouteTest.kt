@@ -24,6 +24,22 @@ class RouteTest {
         assertNotEquals(config.targetId(), config.copy(username = "another").targetId())
         assertEquals(config.targetId(), config.copy(password = "rotated").targetId())
     }
+    @Test fun loginProbeReadsOnlyTheBaseCollection() {
+        MockWebServer().use { server ->
+            server.start()
+            val client = WebDavClient()
+            val config = RouteConfig(username = "test", password = "secret")
+            assertTrue(runCatching { client.checkAccess(config.copy(server = "http://example.org")) }.isFailure)
+            server.enqueue(MockResponse().setResponseCode(207))
+            assertEquals(207, client.request(config, server.url("/dav/").toString(), "PROPFIND"))
+            val probe = server.takeRequest()
+            assertEquals("PROPFIND", probe.method)
+            assertEquals("0", probe.getHeader("Depth"))
+            assertEquals(0L, probe.bodySize)
+            assertEquals(1, server.requestCount)
+        }
+    }
+
     @Test fun transportSendsRealDavMethodsAndDoesNotFollowRedirects() {
         MockWebServer().use { server ->
             server.start()

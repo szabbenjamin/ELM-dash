@@ -41,7 +41,7 @@ fun TrafficSettingsScreen() {
         OutlinedTextField(url, { url = it.trim() }, label = { Text("NAP HTTP Pull lekérési link (HTTPS)") },
             visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false), modifier = Modifier.fillMaxWidth(), singleLine = true)
         Text("NAP: regisztráció → Útinform datex → előfizetés → HTTP / Pull / DATEX II 2.3 XML / teljes adathalmaz (delta nélkül). A generált adatlekérési link kell, nem a böngésző címe. A link titkosítva tárolódik.")
-        TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://napportal.kozut.hu/"))) }) { Text("NAP regisztráció megnyitása") }
+        TextButton(onClick = { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://napportal.kozut.hu/"))) }) { Text("Belépés a NAP-portálra") }
         OutlinedButton(onClick = { permission.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) }) { Text("Pontos hely engedélyezése") }
         OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${context.packageName}"))) }) { Text("Helyengedély: Mindig engedélyezett") }
         Button(onClick = {
