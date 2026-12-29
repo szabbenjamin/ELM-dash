@@ -1,4 +1,4 @@
-# Teletankolás, becsült szint és útnapló (0.9)
+# Teletankolás, becsült szint és útnapló
 
 ## Kalos tankméret
 
@@ -11,17 +11,21 @@ Ez a névleges tankméret, nem azt jelenti, hogy minden tankoláskor 45 litert k
 
 ## Használat a telefonon
 
-1. Nyisd meg az új **Napló** lapot, vagy a Műszerfal **Tankolás és útnapló** gombját.
-2. Amikor tényleg tele lett a tank, válaszd a **Teletankoltam** gombot.
-3. Opcionálisan írd be a kúton betöltött litert; ez a tankolási naplóba kerül, nem állítja át automatikusan a fogyasztáskorrekciót.
-4. A **Teletankolás mentése** után a becsült szint 45 l / 100%. A korábbi utak és napi számlálók megmaradnak.
+1. Nyisd meg az **Üzemanyag → Tankoltam** ablakot. Olvasd be a blokkot vagy add meg az adatokat kézzel.
+2. Ellenőrizd a betöltött litert és a kedvezmények utáni üzemanyagárat. Koppints az **Ellenőrzés** gombra.
+3. Ha tele lett a tank, jelöld be a **Lekattanásig tankoltam (tele tank)** mezőt. Részleges tankoláskor hagyd üresen.
+4. A **Helyesek az adatok · Mentés** gombbal mentsd el a tankolást. A korábbi utak és a napi számlálók megmaradnak.
 
-Az első jelzés előtt a szint **ismeretlen**; a program nem feltételezi, hogy tele volt. A felhasználó helyett a fejlesztési/telepítési próba sem rögzít tankolást. Az utolsó 100 teletankolás dátuma, opcionális kúti mennyisége és az előző jelzés óta megfigyelt fogyasztás visszanézhető.
+A becslés az első megerősített teletankoláskor indul. Addig az app ismeretlen szintet mutat. A tankolási napló az utolsó 100 bejegyzést őrzi. A számítás kerekítés előtt, literben így működik.
 
 ```text
-maradék = clamp(45 l − teletankolás óta megfigyelt liter, 0 l, 45 l)
-százalék = maradék / 45 l × 100
+korrigált fogyás = a teletankolás óta mért fogyás × tanult szorzó
+tartalék = 2 liter (adathiánynál 4,5 liter) + a korrigált fogyás 5%-a
+maradék = clamp(45 + részleges tankolások − korrigált fogyás − tartalék, 0, 45)
+százalék = maradék / 45 × 100
 ```
+
+Közvetlenül egy új teletankolás után a 2 literes levonás miatt kb. 96% jelenik meg. [A tankkalibráció részletei](docs/GUIDE.md#automatikus-egyoldalú-tankkalibráció)
 
 A levonás az eredeti üzemanyagáram-minták trapézszabályos integrálásából történik, a 10 másodperces kijelzési simítástól függetlenül. Az alapjárat beleszámít. A tankolás új kiindulópont, nem törli vagy számolja át a napi/útnapló összesítéseit. Az út kézi nullázása sem nullázza a tankot, és nem számítja kétszer a korábbi fogyasztást.
 
@@ -31,7 +35,9 @@ A levonás az eredeti üzemanyagáram-minták trapézszabályos integrálásáb�
 
 Csak valódi OBD-mérést mentünk, a demó nem terheli a tankot és nem ír naplót. A következő új mérés már automatikusan naplózódik; a régi verziók részletes útjai nem rekonstruálhatók a napi összesítésből. Az utolsó 200 út marad az alkalmazásban, korábbi megőrzéshez CSV export használható.
 
-Útonként:
+A **Napló** fülön az adott útra koppintva a **Motor és bemelegedés** alatt láthatod a 60 és 80 °C elérésének idejét, a távot 80 °C-ig és a küszöb előtti, illetve utáni fogyasztást. A járó motornál és a meleg alapjáraton rögzített mérések külön lenyithatók. Megfelelő előzményekkel az app [hetente vagy 100 km után automatikusan ellenőrzi az eltéréseket](docs/MEASUREMENTS.md).
+
+A napló ezeket az adatokat is rögzíti.
 
 - kezdés, befejezés és időtartam;
 - megfigyelt kilométer, liter és l/100 km átlag;
@@ -42,9 +48,9 @@ Csak valódi OBD-mérést mentünk, a demó nem terheli a tankot és nem ír nap
 - fogyasztás forrása/profilja, becslés és adathiány jelzése;
 - a lezárás oka.
 
-Az út első érvényes, járó motort jelző RPM-nél indul. Kézi/AA-szolgáltatás leállítása vagy útnullázás lezárja. Nyolc másodperc folyamatosan megfigyelt nulla RPM motorleállítást jelez; új ECU-futásidő új motorindításként külön utat nyit, a 16 bites futásidő túlcsordulása nem. Rövid automatikus BT-újracsatlakozás ugyanazt az utat folytatja, adathiányjelzéssel. 180 s friss RPM nélkül lezárjuk a naplózott utat; a kapcsolatkezelő ettől még próbálkozhat. A kapcsolódás előtti szakasz nem ismert. Az időtartam a megfigyelési munkamenet ideje, nem GPS-szel mért vezetési idő.
+Az út első érvényes, járó motort jelző RPM-nél indul. Kézi/AA-szolgáltatás leállítása vagy útnullázás lezárja. 120 másodperc folyamatosan megfigyelt nulla RPM motorleállítást jelez; új ECU-futásidő új motorindításként külön utat nyit, a 16 bites futásidő túlcsordulása nem. Rövid automatikus BT-újracsatlakozás ugyanazt az utat folytatja, adathiányjelzéssel. 180 s friss RPM nélkül lezárjuk a naplózott utat; a kapcsolatkezelő ettől még próbálkozhat. A kapcsolódás előtti szakasz nem ismert. Az időtartam a megfigyelési munkamenet ideje, nem GPS-szel mért vezetési idő.
 
-A motoradatokból nincs térképes útvonal vagy cím; új GPS/helyengedélyt nem kérünk. Az üzemanyaggal párosított távolság 100 m alatt nem ad átlagot, és az üres érték nem nulla fogyasztást jelent.
+A motoradatok rögzítéséhez nincs szükség helyengedélyre. Az opcionális [GPS-napló](docs/ROUTE_RECORDING.md) saját beállításokat használ. Az üzemanyaggal párosított távolság 100 m alatt nem ad átlagot, és az üres érték nem nulla fogyasztást jelent.
 
 ## Mentés és újraindítás
 

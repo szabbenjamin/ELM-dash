@@ -1,8 +1,6 @@
-# Aktuális működés: saját tankolási ár — 0.13.0
+# Útköltség a saját tankolási árból
 
-A felhasználó az internetes átlagár helyett **saját tankolási árat** kér. A korábbi, alább archivált 0.12-es működést ez felülírja.
-
-A Napló → Teletankoltam ablakban megadható a betöltött liter és a fizetett teljes összeg Ft-ban. A literár = összeg / liter, előnézettel. Mindkét mező elhagyható; összeghez liter kötelező. Pozitív véges számok, legfeljebb 45 liter és 200–2000 Ft/l számított ár fogadható el. A vesszős tizedest elfogadjuk.
+Az **Üzemanyag → Tankoltam** ablakban megadható a betöltött liter és a fizetett teljes összeg Ft-ban. A literár = összeg / liter, előnézettel. Csak a teletankolás tényét is mentheted, de új literárhoz mindkét érték kell. Pozitív véges számok, legfeljebb 45 liter és 200–2000 Ft/l számított ár fogadható el. A vesszős tizedest elfogadjuk.
 
 - Az ezt követően induló utak a legutóbbi árat tartalmazó saját tankolás literárát rögzítik.
 - Útköltség = megfigyelt üzemanyag × saját literár. Nem a teljes tankolási összeget osztjuk el az utak között, és nem súlyozzuk a tankban keveredő korábbi benzint.

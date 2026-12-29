@@ -1,4 +1,4 @@
-# GPS, részletes menetnapló és WebDAV (0.15)
+# GPS, részletes menetnapló és WebDAV
 
 ## Bekapcsolás a telefonon
 
@@ -14,9 +14,11 @@ A helyengedély hiánya nem akadályozza az OBD-naplót. A hiányzó GPS-hely nu
 
 ## Mikor, mi kerül a naplóba?
 
-Csak valódi LIVE kapcsolat, aktív út és friss, nullánál nagyobb RPM esetén készül minta. Demóadatból nem készül fájl. Másodpercenként egy OBD-pillanatkép készül; az egyes PID-ek saját kiolvasási gyakorisága nem változott. Minden érték mellé bekerül az egység, az adat kora, minősége és forrása; az elavult érték külön `lastKnownValue`, a friss `value` null.
+Részletes minta aktív, valódi OBD-kapcsolatnál, megkezdett úton és friss, pozitív fordulatszám mellett készül. A telefon másodpercenként egy pillanatképet ment. Minden jelhez egység, mérési kor, minőség és forrás tartozik. A `value` a friss érték, a `lastKnownValue` az utolsó ismert érték. A `raw` mező a rendelkezésre álló adatbájtokat tartalmazza.
 
-A támogatott adatok: sebesség (OBD), RPM, motorterhelés, vízhőfok, MAP, IAT, MAF, TPS, motor üzemideje, feszültség, ECU üzemanyagáram; továbbá a számított nyers fogyasztás és a 10 másodperces l/100 km átlag, a becslés forrásával. A Kaloson több PID nem támogatott, a fogyasztás MAP-alapú becslés lehet. A naplózás nem olvas és nem töröl hibakódokat. A Műszerfalról külön indítható motorvezérlő-kiolvasás eredménye az útvonalon kívül tárolódik. ABS-, légzsák- és gyártóspecifikus modulok lekérdezése nincs.
+A [75 kezelt jel](MEASUREMENTS.md#mérhető-jelek) közül a 11 alapjel és az autó által támogatott kiegészítő jelek kerülnek a részletes naplóba. A fájl tartalmazza a számított üzemanyagáramot, a nyers fogyasztást és a tíz másodperces átlagot a becslés forrásával együtt. A Kalosnál ez lehet MAP-alapú becslés. Az út összesített motoradatai, a bemelegedési idő és az alapjárati statisztikák a normál naplóban külön is megmaradnak. Ezekhez nincs szükség GPS-re vagy útvonalrögzítésre.
+
+A Műszerfalról kézzel indítható hibakódolvasás eredménye az útvonalon kívül tárolódik. A részletes naplózás nem indít hibakódolvasást vagy törlést. A [napi adatmentés](GUIDE.md#napi-webdav-mentés) és az út végén feltöltött fájlpárok két külön beállítást használnak.
 
 A GPS első kérelme a járó motor észlelésekor, majd 60 másodpercenként történik; egy kérelem legfeljebb 20 másodpercig vár. A kapott koordináta mellett időpont, pontosság, kor, valamint ha elérhető, GPS-sebesség és magasság szerepel. A legutóbbi pont legfeljebb 90 másodpercig ismétlődhet az egy másodperces mintákban, azonos fix-időponttal és növekvő korral. A köztes helyeket nem interpoláljuk. Alagútban, beltérben vagy gyenge vételnél nem garantálható percenként új fix.
 
@@ -28,7 +30,7 @@ Az út lezárása a meglévő szabályokat követi: 120 másodperc folyamatos 0 
 - UTF-8 JSONL: fejléc (`header`, schema 1), minták (`sample`), lezárás (`end`). UTC időbélyegek; a mintákban monotón idő is szerepel.
 - Aktív fájl `.open`, lezárt `.jsonl`. Folyamatmegszakadás után a következő appindítás helyreállítja a befejezett sorokat, a félbehagyott sort eldobja, és `APP_RESTART`, `partial: true` lezárást ír. Ez nem pótolja a kimaradt mérést.
 - Android privát `noBackupFilesDir/routes-v1` könyvtár; nem kerül Android-mentésbe. A normál összesítő napló/CSV nem tartalmaz koordinátát.
-- Alapból 10 GB a helyi összkorlát, 1–50 GB között állítható. 80%-nál értesítés, a korlátnál vagy 500 MB szabad tárhely alatt szünetelés; percenként újraellenőrizve. az aktív fájl 50 MB-nál szünetelteti a részletes mintavételt, részlegesként zárul. A percenkénti ellenőrzés és a HTML-generálás miatt a korlát kis mértékben túlléphető. Nincs automatikus régiút-törlés.
+- Alapból 10 GB a helyi összkorlát, 1–50 GB között állítható. 80%-nál értesítés, a korlátnál vagy 500 MB szabad tárhely alatt szünetelés; percenként újraellenőrizve. Az aktív fájl 50 MB-nál szünetelteti a részletes mintavételt, részlegesként zárul. A percenkénti ellenőrzés és a HTML-generálás miatt a korlát kis mértékben túlléphető. Nincs automatikus régiút-törlés.
 - A beállításokban a lezárt fájlok ZIP-be exportálhatók és megerősítéssel törölhetők. Az export is pontos helyadatokat tartalmazhat. Az aktív fájl és az összesítő útnapló nem törlődik.
 
 ## Feltöltés és hibaállapotok
@@ -44,7 +46,7 @@ A jelszó és felhasználónév Android Keystore AES-GCM titkosítással tárol�
 Az automatizált teszt helyettesített WebDAV-válaszokat és szintetikus adatokat használ. Saját szerveren, valós mozgó autóban és vezeték nélküli Android Auto mellett külön próba szükséges; ezek hiányában a teljes végpontok közötti működés nem tekinthető autóban igazoltnak.
 
 
-## 0.15 – teljes képernyős útrészletek és HTML-térkép
+## Teljes képernyős útrészletek és HTML-térkép
 
 Napló → **Út részletei és térkép**: teljes képernyős, bezárható ablak. A nagyítható/mozgatható Leaflet-térkép az összes helyben meglevő rögzítési szakaszt megmutatja; a Teljes út gomb visszaállítja a nézetet. Indulás kék, érkezés/utolsó pont narancs. A perces sebesség- és fogyasztáslisták helyett összesítő kártyák vannak (távolság, liter, átlagfogyasztás, költség, idő, átlag/max sebesség, max RPM, hőfok, terhelés, lefedettség, mozgás/alapjárat). Az aktív út a megnyitás pillanatának állapotát mutatja; újranyitva frissül.
 
