@@ -1,6 +1,6 @@
 # Fejlesztő agentek belépési pontja
 
-Ez a Chevrolet Kalos (korábban Kis pirosom és ELM Dash) Android-projekt. A felhasználó elsődleges célpontja **Android Auto**, a telefon kísérőfelület. Az aktuális átadás dátuma 2026-12-29, appverzió 0.32.0.
+Ez a Chevrolet Kalos (korábban Kis pirosom és ELM Dash) Android-projekt. A felhasználó elsődleges célpontja **Android Auto**, a telefon kísérőfelület. Az aktuális átadás dátuma 2026-12-29, appverzió 0.33.0.
 
 ## Kezdés
 
@@ -104,3 +104,8 @@ A rendszámot és a fényezést a Beállítások → Rendszám és szín oldal m
 - A fogaskerék → Autó neve és megjelenése szerkesztőből kerül a saját név a Műszerfal tetejére. Az alkalmazásnév és az üres név alapértéke Chevrolet Kalos. A modell hátsó sötétítése alapból be van kapcsolva. A modell világítása és animációja kizárólag helyi látvány.
 - Kapcsolat nélkül az élő műszerek rejtve maradnak. A parkolóhely utáni összesítés a lezárt utakon alapul. A kézi OBD-kódolvasás csak friss, mért 0 km/h-nál és valódi élő kapcsolaton futhat. Csak olvasás engedélyezett, a közös munkamenetben.
 - Az eltéréskeresés alapból helyi. A járműelemzéshez csak kifejezett gombnyomásra küldhető számszerű műszaki összesítés és szűrt kódlista. Saját név, rendszám, útvonal vagy helyadat nem továbbítható az elemzéshez.
+
+## 0.33.0 — Automatikus ellenőrzés és mérések
+
+- A DashboardGraph figyeli a lezárt utak azonosítóját. A helyi ellenőrzés az új utak összesen 100 kilométeres határát elérő út lezárásakor vagy egy hét után fut. Használat nélküli időszakban nincs elemzés és értesítés. A kézi ChatGPT-kérés külön művelet marad.
+- Az első észlelt motorjárástól a 60 és 80 °C-ig tartó idő összehasonlításra szolgál. Az időhöz monoton órát, a statisztikákhoz PID-enként különálló, sikeres méréseket használj. Régi utakból hiányzó adatot ne pótolj feltételezéssel. A kiegészítő Mode 01 jelek csak pozitív támogatási bit alapján kérdezhetők le. A gyors alapsorozat előnyt élvez.

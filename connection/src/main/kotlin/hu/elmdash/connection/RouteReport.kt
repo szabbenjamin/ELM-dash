@@ -51,6 +51,7 @@ object RouteReport {
         for (key in listOf("distanceKm", "fuelLiters", "averageLitersPer100Km", "estimatedCostHuf", "durationSeconds", "averageSpeed", "maxSpeed", "maxRpm", "minCoolant", "maxCoolant", "minVoltage", "maxVoltage", "minIat", "maxIat", "averageLoad", "coveragePercent", "movingSeconds", "idleSeconds", "idleFuelLiters", "pairedFuelLiters", "pairedDistanceKm"))
             summary.put(key, end.optDouble(key, Double.NaN).takeIf { it.isFinite() } ?: JSONObject.NULL)
         for (key in listOf("reasonLabel", "sources", "profile")) summary.put(key, end.optString(key, ""))
+        summary.put("engine", EngineData.forReport(EngineData.decode(end.optJSONObject("engine"))))
         summary.put("startedUtc", header.optString("startedUtc", ""))
         summary.put("endedUtc", end.optString("utc", ""))
         summary.put("partial", damaged || end.optBoolean("partial", true))
@@ -63,7 +64,8 @@ object RouteReport {
             }.getOrDefault(false)
         }
         val data = read(files)
-        data.put("summary", summary(record))
+        val withHistory = if (record.endedAtMs == null) record else EngineHistory(context).supplement(listOf(record)).single()
+        data.put("summary", summary(withHistory))
         return html(context, data, autoLoadMap = true)
     }
     fun summary(record: JourneyRecord): JSONObject = JSONObject().put("distanceKm", record.summary.distanceKm).put("fuelLiters", record.summary.fuelLiters)
@@ -73,6 +75,7 @@ object RouteReport {
             .put("endedUtc", record.endedAtMs?.let { Instant.ofEpochMilli(it).toString() } ?: "Folyamatban")
             .put("partial", record.summary.hasGaps || record.summary.containsEstimate)
             .put("durationSeconds", record.durationSeconds).put("averageSpeed", record.averageSpeed ?: JSONObject.NULL)
+            .put("engine", EngineData.forReport(record.stats.engine))
             .put("maxSpeed", record.stats.maxSpeed ?: JSONObject.NULL).put("maxRpm", record.stats.maxRpm ?: JSONObject.NULL)
             .put("minVoltage", record.stats.minVoltage ?: JSONObject.NULL).put("maxVoltage", record.stats.maxVoltage ?: JSONObject.NULL)
             .put("minIat", record.stats.minIat ?: JSONObject.NULL).put("maxIat", record.stats.maxIat ?: JSONObject.NULL)

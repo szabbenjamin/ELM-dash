@@ -25,7 +25,7 @@ internal object VehicleHistory {
         RandomAccessFile(file, "r").use { input ->
             val start = JSONObject(input.readLine() ?: return null)
             val id = start.getString("journeyId")
-            val length = minOf(input.length(), 16_384L).toInt()
+            val length = minOf(input.length(), 65_536L).toInt()
             input.seek(input.length() - length)
             val bytes = ByteArray(length)
             input.readFully(bytes)

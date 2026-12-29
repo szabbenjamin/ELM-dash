@@ -41,7 +41,7 @@ private val Amber = Color(0xFFFFCD80)
 private fun number(value: Double?, digits: Int = 1): String = value?.let { String.format(Locale.forLanguageTag("hu-HU"), "%.${digits}f", it) } ?: "—"
 
 @Composable
-fun ElmDashboard(controller: DashboardController, autoSurface: String, radioContent: (@Composable () -> Unit)? = null, parkingPreview: Boolean = false, openFuelRequest: Int = 0, openOdometerRequest: Int = 0) {
+fun ElmDashboard(controller: DashboardController, autoSurface: String, radioContent: (@Composable () -> Unit)? = null, parkingPreview: Boolean = false, openFuelRequest: Int = 0, openOdometerRequest: Int = 0, openReviewRequest: Int = 0) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var stack by rememberSaveable { mutableStateOf(listOf(Page.HOME)) }
@@ -61,8 +61,18 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
     val odometer = remember(context) { Odometer(context) }
     var odoOpen by rememberSaveable { mutableStateOf(false) }
     val reading = remember(odoOpen, odometer) { odometer.latest() }
+    var reviewOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openReviewRequest) {
+        if (openReviewRequest > 0) {
+            select(Page.HOME)
+            accountsOpen = false
+            odoOpen = false
+            reviewOpen = true
+        }
+    }
     LaunchedEffect(openOdometerRequest) {
         if (openOdometerRequest > 0) {
+            reviewOpen = false
             select(Page.HOME)
             accountsOpen = false
             odoOpen = true
@@ -70,6 +80,7 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
     }
     LaunchedEffect(openFuelRequest) {
         if (openFuelRequest > 0) {
+            reviewOpen = false
             odoOpen = false
             accountsOpen = false
             select(Page.FUEL)
@@ -83,6 +94,7 @@ fun ElmDashboard(controller: DashboardController, autoSurface: String, radioCont
     }
     MaterialTheme(colorScheme = darkColorScheme(primary = Coral, onPrimary = Ink, background = Ink,
         surface = Panel, onSurface = Color(0xFFF3F6F8), onSurfaceVariant = Muted, secondary = Blue)) {
+        if (reviewOpen) TripReviewDialog(controller) { reviewOpen = false }
         if (odoOpen) OdometerDialog(state, odometer) { odoOpen = false }
         if (accountsOpen) AccountsDialog(controller) { accountsOpen = false }
         Scaffold(containerColor = Ink, bottomBar = { TabBar(page, radioContent != null, ::select) }) { insets ->
@@ -191,7 +203,9 @@ private fun TelemetryScreen(controller: DashboardController, state: DashboardSta
             val metrics = listOf(Pid.SPEED to "SEBESSÉG", Pid.RPM to "FORDULATSZÁM", Pid.LOAD to "MOTOR TERHELÉSE",
                 Pid.COOLANT to "HŰTŐFOLYADÉK", Pid.MAP to "SZÍVÓCSŐ / MAP", Pid.TPS to "FOJTÓSZELEP / TPS",
                 Pid.VOLTAGE to "FESZÜLTSÉG", Pid.MAF to "LÉGTÖMEG / MAF",
-                Pid.IAT to "BESZÍVOTT LEVEGŐ / IAT", Pid.FUEL_RATE to "ECU ÜZEMANYAGÁRAM")
+                Pid.IAT to "BESZÍVOTT LEVEGŐ / IAT", Pid.FUEL_RATE to "ECU ÜZEMANYAGÁRAM") +
+                state.telemetry.readings.keys.filter { it.extended || (it == Pid.RUN_TIME &&
+                    state.telemetry.readings[it]?.quality != Quality.UNSUPPORTED) }.map { it to it.title.uppercase() }
             items(metrics, key = { it.first.name }) { (pid, label) ->
                 val value = state.telemetry.value(pid, state.nowMs)
                 val reading = state.telemetry.readings[pid]
@@ -202,7 +216,7 @@ private fun TelemetryScreen(controller: DashboardController, state: DashboardSta
                     pid == Pid.VOLTAGE -> reading?.source ?: "ECU-feszültség"
                     else -> "Élő • 01 %02X".format(pid.code)
                 }
-                MetricCard(label, number(value ?: reading?.lastKnownValue, if (pid in listOf(Pid.VOLTAGE, Pid.MAF)) 1 else 0), pid.unit,
+                MetricCard(label, number(value ?: reading?.lastKnownValue, when { pid.extended -> 2; pid in listOf(Pid.VOLTAGE, Pid.MAF) -> 1; else -> 0 }), pid.unit,
                     hint, if (value == null) Muted else if (pid == Pid.COOLANT && value >= 105) Amber else Color.White)
             }
             item(span = { GridItemSpan(maxLineSpan) }) {

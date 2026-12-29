@@ -74,6 +74,17 @@ class DashboardController(
     private val mutableState = MutableStateFlow(DashboardState(lastTrip = store.lastTrip(),
         today = calendarDate(), daily = realDaily.summary(calendarDate()), journal = journeyLog.state))
     val state: StateFlow<DashboardState> = mutableState.asStateFlow()
+    internal val reviewMonitor = TripReviewMonitor(context, { state.value.journal.journeys }, wallClock)
+    val reviews = reviewMonitor.status
+
+    internal fun watchCompletedTrips() {
+        scope.launch(Dispatchers.IO) {
+            state.map { it.journal.journeys.firstOrNull()?.id }.distinctUntilChanged().collect {
+                reviewMonitor.refresh()
+            }
+        }
+    }
+
     private val faultScan = FaultScan(context)
     val faults = faultScan.state
 
@@ -287,6 +298,9 @@ class DashboardController(
 object DashboardGraph {
     @Volatile private var controller: DashboardController? = null
     fun get(context: Context): DashboardController = controller ?: synchronized(this) {
-        controller ?: DashboardController(context.applicationContext).also { controller = it }
+        controller ?: DashboardController(context.applicationContext).also {
+            controller = it
+            it.watchCompletedTrips()
+        }
     }
 }

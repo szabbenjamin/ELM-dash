@@ -33,7 +33,7 @@ class DemoTransport(private val clock: () -> Long) : ElmTransport {
         val speed = if (phase < 8) 0 else (rpm / Kalos12Profile.rpmPerKmh(gear)).toInt()
         val loadPercent = when { phase < 8 -> 14; phase in 30.0..<48.0 || phase in 86.0..<100.0 -> 82; else -> 35 }
         val data = if (code in listOf(0, 0x20, 0x40)) {
-            val codes = Pid.entries.map { it.code }.toSet() + setOf(0x20, 0x40)
+            val codes = Pid.entries.filterNot { it.extended }.map { it.code }.toSet() + setOf(0x20, 0x40)
             val mask = (1..32).filter { code + it in codes }.fold(0L) { bits, bit -> bits or (1L shl (32 - bit)) }
             (3 downTo 0).map { ((mask shr (it * 8)) and 255).toInt() }
         } else {
@@ -50,6 +50,7 @@ class DemoTransport(private val clock: () -> Long) : ElmTransport {
                 Pid.RUN_TIME -> t.toInt() % 65536
                 Pid.VOLTAGE -> 14200
                 Pid.FUEL_RATE -> if (speed == 0) 15 else (speed * (6.8 + sin(t / 9) * 0.6) / 100 * 20).toInt()
+                else -> return "NO DATA\r>"
             }
             if (pid.size == 1) listOf(raw) else listOf((raw shr 8) and 255, raw and 255)
         }

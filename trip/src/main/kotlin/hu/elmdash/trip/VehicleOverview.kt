@@ -1,5 +1,6 @@
 package hu.elmdash.trip
 
+import hu.elmdash.obd.Pid
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -72,12 +73,23 @@ object TripPatterns {
         return (sorted[(size - 1) / 2] + sorted[size / 2]) / 2
     }
 
+    private fun candidates(records: List<JourneyRecord>) = records.filter {
+        it.endedAtMs != null && it.summary.distanceKm >= 1.0 && it.stats.speedSeconds >= 60 &&
+            it.averageSpeed != null && it.summary.distanceKm.isFinite()
+    }.distinctBy { it.id }.sortedByDescending { it.startedAtMs }
+
     fun compare(records: List<JourneyRecord>): TripComparison {
-        val trips = records.filter { it.endedAtMs != null && it.summary.distanceKm >= 1.0 &&
-            it.stats.speedSeconds >= 60 && it.averageSpeed != null && it.summary.distanceKm.isFinite() }
-            .distinctBy { it.id }.sortedByDescending { it.startedAtMs }
-        val target = trips.firstOrNull() ?: return TripComparison(null, 0, emptyList())
-        val peers = trips.drop(1).filter { it.profile == target.profile && it.startedAtMs < target.startedAtMs }
+        val trips = candidates(records)
+        return compareToHistory(trips.firstOrNull() ?: return TripComparison(null, 0, emptyList()), trips)
+    }
+
+    internal fun compareBatch(records: List<JourneyRecord>, ids: Set<String>): List<TripComparison> {
+        val trips = candidates(records)
+        return trips.filter { it.id in ids }.map { compareToHistory(it, trips) }
+    }
+
+    private fun compareToHistory(target: JourneyRecord, trips: List<JourneyRecord>): TripComparison {
+        val peers = trips.filter { it.profile == target.profile && it.startedAtMs < target.startedAtMs }
             .map { trip ->
                 val length = ln(trip.summary.distanceKm / target.summary.distanceKm)
                 val speed = (trip.averageSpeed!! - target.averageSpeed!!) / 20
@@ -87,13 +99,14 @@ object TripPatterns {
             }.filter { it.second <= 2.25 }.sortedBy { it.second }.take(15).map { it.first }
         var checked = 0
         val unusual = mutableListOf<UnusualValue>()
-        fun compareMetric(name: String, unit: String, minimum: Double, metric: (JourneyRecord) -> Double?) {
+        fun compareMetric(name: String, unit: String, minimum: Double, higherOnly: Boolean = false, metric: (JourneyRecord) -> Double?) {
             val current = metric(target)?.takeIf { it.isFinite() } ?: return
             val values = peers.mapNotNull(metric).filter { it.isFinite() }
             if (values.size < MIN_PEERS) return
             checked++
             val median = values.median()
             val mad = values.map { abs(it - median) }.median()
+            if (higherOnly && current < median) return
             if (abs(current - median) >= maxOf(minimum, 3.5 * 1.4826 * mad)) {
                 unusual += UnusualValue(name, unit, current, median)
             }
@@ -106,6 +119,92 @@ object TripPatterns {
         compareMetric("Legalacsonyabb feszültség", "V", .9) { it.stats.minVoltage }
         compareMetric("Legmagasabb feszültség", "V", .8) { it.stats.maxVoltage }
         compareMetric("Átlagos motorterhelés", "%", 14.0) { it.stats.averageLoad }
+        compareMetric("Legnagyobb fordulatszám", "rpm", 950.0) { it.stats.maxRpm }
+
+        val engine = target.stats.engine
+        fun similarStart(trip: JourneyRecord): Boolean {
+            val other = trip.stats.engine
+            val start = engine.startCoolant ?: return false
+            if (abs(start - (other.startCoolant ?: return false)) > 10) return false
+            return engine.startIat == null || other.startIat == null || abs(engine.startIat - other.startIat) <= 12
+        }
+        fun sameFuel(trip: JourneyRecord) = trip.sources == target.sources &&
+            trip.summary.containsEstimate == target.summary.containsEstimate
+        compareMetric("Bemelegedés 60 °C-ig", "perc", 2.0) {
+            if (similarStart(it)) it.stats.engine.secondsTo60?.div(60) else null
+        }
+        if (engine.secondsTo80 == null) {
+            compareMetric("80 °C-ot még nem ért el ennyi idő alatt", "perc", 3.0, higherOnly = true) {
+                if (!similarStart(it)) null else if (it === target) engine.observedColdSeconds?.div(60)
+                else it.stats.engine.secondsTo80?.div(60)
+            }
+        } else {
+            compareMetric("Bemelegedés 80 °C-ig", "perc", 3.0) {
+                if (similarStart(it)) it.stats.engine.secondsTo80?.div(60) else null
+            }
+            compareMetric("Táv 80 °C-ig", "km", 2.0) { if (similarStart(it)) it.stats.engine.warmupKm else null }
+        }
+        compareMetric("Fogyasztás 80 °C előtt", "l/100 km", 2.5) {
+            if (similarStart(it) && sameFuel(it)) it.stats.engine.coldL100 else null
+        }
+        compareMetric("Fogyasztás 80 °C után", "l/100 km", 1.8) {
+            if (sameFuel(it)) it.stats.engine.warmL100 else null
+        }
+        compareMetric("Álló helyzeti fogyasztás", "ml/perc", 4.0) {
+            val stats = it.stats
+            if (sameFuel(it) && stats.idleSeconds >= 60 && it.summary.coveragePercent >= 95 && stats.idleFuelLiters > 0)
+                stats.idleFuelLiters * 60000.0 / stats.idleSeconds else null
+        }
+        compareMetric("Szívólevegő melegedése", "°C", 12.0) {
+            val high = it.stats.maxIat
+            val low = it.stats.minIat
+            if (high != null && low != null && similarStart(it)) high - low else null
+        }
+        for (pid in engine.running.keys) {
+            // Difference floors express sensitivity, not mechanical limits. Exclude cumulative
+            // counters, tank level and weather data: these change naturally with use or location.
+            val floor = when (pid) {
+                Pid.RPM -> 450.0
+                Pid.MAP -> 10.0
+                Pid.TPS, Pid.REL_TPS, Pid.TPS_B, Pid.TPS_C, Pid.CMD_TPS,
+                Pid.PEDAL_D, Pid.PEDAL_E, Pid.PEDAL_F, Pid.REL_PEDAL -> 8.0
+                Pid.MAF -> 3.0
+                Pid.STFT1, Pid.STFT2, Pid.LTFT1, Pid.LTFT2 -> 7.0
+                Pid.TIMING, Pid.INJECTION -> 9.0
+                Pid.FUEL_PRESSURE, Pid.RAIL_REL -> 50.0
+                Pid.RAIL_GAUGE, Pid.RAIL_ABS -> 1500.0
+                Pid.COOLANT, Pid.OIL_TEMP -> 12.0
+                Pid.CAT_1, Pid.CAT_2, Pid.CAT_3, Pid.CAT_4 -> 120.0
+                Pid.EGR, Pid.EGR_ERROR, Pid.PURGE, Pid.ABS_LOAD -> 15.0
+                Pid.EVAP, Pid.EVAP_ALT -> 350.0
+                Pid.EVAP_ABS -> 2.0
+                else -> when {
+                    pid.code in 0x14..0x1B -> .19
+                    pid.unit == "λ" -> .1
+                    else -> null
+                }
+            }
+            if (floor != null) compareMetric("Átlag · ${pid.title}", pid.unit, floor) {
+                if ((pid == Pid.COOLANT || pid == Pid.OIL_TEMP) && !similarStart(it)) null
+                else it.stats.engine.running[pid]?.takeIf { s -> s.samples >= 8 }?.mean
+            }
+            val idleFloor = when (pid) {
+                Pid.RPM -> 150.0
+                Pid.MAP -> 7.0
+                Pid.MAF -> .9
+                Pid.TPS -> 3.0
+                Pid.VOLTAGE -> .55
+                Pid.LOAD -> 10.0
+                Pid.COOLANT -> 8.0
+                else -> floor
+            }
+            if (idleFloor != null) compareMetric("Meleg alapjárat · ${pid.title}", pid.unit, idleFloor) {
+                it.stats.engine.warmIdle[pid]?.takeIf { s -> s.samples >= 5 }?.mean
+            }
+        }
+        compareMetric("Meleg alapjárat ingadozása", "rpm", 80.0, higherOnly = true) {
+            it.stats.engine.warmIdle[Pid.RPM]?.takeIf { s -> s.samples >= 15 }?.deviation
+        }
         return TripComparison(target, peers.size, unusual, checked)
     }
 }

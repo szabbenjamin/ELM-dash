@@ -182,6 +182,8 @@ class ChatGptReceipts(context:Context) {
                 mentett útösszesítéseit és a legutóbbi OBD-leolvasást. A legújabb utat hasonló utakhoz viszonyítsd.
                 Csak megfigyelt eltérést jelezz, konkrét értékkel és mértékegységgel. Hiányzó adatot ne pótolj.
                 Az utak szélsőértékei pillanatnyiak, az álló motor is hat rájuk. A hibakódok időpontja eltérhet.
+                A bemelegedési idő az első megfigyelt motorjárástól számít, a 60 és 80 °C összehasonlítási pont.
+                A keverékkorrekciókat, meleg alapjáratot és a hideg fogyasztást csak hasonló körülmények közt vesd össze.
                 Különítsd el a függő kódot a tárolttól. Ne diagnosztizálj, ne adj javítási vagy vezetési utasítást,
                 ne állítsd, hogy az autó hibamentes. Bizonytalan vagy kevés adatot egyértelműen jelezz."""
             val schema = JSONObject().put("type", "object").put("additionalProperties", false)

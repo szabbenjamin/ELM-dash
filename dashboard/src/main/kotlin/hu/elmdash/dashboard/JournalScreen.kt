@@ -127,6 +127,11 @@ private fun JourneyCard(record: JourneyRecord, active: Boolean = false) {
                     }
                 }
             }
+            val engine = record.stats.engine
+            engine.secondsTo80?.let { time ->
+                Text("80 °C · ${duration(time)}" + (engine.warmupKm?.let { " · ${value(it)} km" } ?: ""),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (priceDetails && price != null) {
                 val source = if (price.sourceUrl == PetrolPrice.MANUAL_SOURCE) "Saját tankolás" else "Holtankoljak.hu"
                 Text("${value(price.hufPerLiter)} Ft/l · $source · ${date(price.fetchedAtMs)}" +

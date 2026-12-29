@@ -23,9 +23,11 @@ object RouteJson {
         val pids = JSONObject()
         Pid.entries.forEach { pid ->
             val r = s.telemetry.readings[pid]
+            if (pid.extended && r == null) return@forEach
             pids.put(pid.name, JSONObject().put("pid", "%02X".format(pid.code)).put("unit", pid.unit)
                 .put("value", r?.fresh(s.nowMs) ?: JSONObject.NULL).put("lastKnownValue", r?.lastKnownValue ?: JSONObject.NULL)
                 .put("ageMs", r?.let { (s.nowMs - it.atMs).coerceAtLeast(0) } ?: JSONObject.NULL)
+                .put("raw", r?.bytes?.let { org.json.JSONArray(it) })
                 .put("quality", r?.quality?.name ?: "NOT_READ").put("source", r?.source ?: "ECU"))
         }
         return JSONObject().put("type", "sample").put("utc", Instant.ofEpochMilli(wall).toString())

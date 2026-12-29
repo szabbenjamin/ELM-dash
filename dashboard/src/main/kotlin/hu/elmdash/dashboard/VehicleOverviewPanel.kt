@@ -1,6 +1,8 @@
 package hu.elmdash.dashboard
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,6 +39,7 @@ internal fun VehicleOverviewPanel(controller: DashboardController, state: Dashbo
     val stats by produceState<VehicleOverview?>(null, records, state.today) {
         value = controller.overview(records, state.today)
     }
+    val review by controller.reviews.collectAsStateWithLifecycle()
     val comparison = remember(records) { TripPatterns.compare(records) }
     val jobs = remember(context, state.today, odo) {
         val store = MaintenanceStore(context)
@@ -57,7 +60,7 @@ internal fun VehicleOverviewPanel(controller: DashboardController, state: Dashbo
             }
         }
         FaultPanel(state, report, controller::requestFaultScan, connect)
-        Observations(records, comparison, report.report, accounts)
+        Observations(records, comparison, review, report.report, accounts)
     }
 }
 
@@ -136,28 +139,87 @@ private fun FaultPanel(state: DashboardState, status: FaultStatus, scan: () -> U
 }
 
 @Composable
-private fun Observations(records: List<JourneyRecord>, comparison: TripComparison, faults: FaultReport?, accounts: () -> Unit) {
+internal fun TripReviewDialog(controller: DashboardController, close: () -> Unit) {
+    val review by controller.reviews.collectAsStateWithLifecycle()
+    AlertDialog(onDismissRequest = close, title = { Text("Szokatlan értékek") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                ReviewDetails(review)
+                Text("Az eltérés önmagában nem igazol hibát.", color = muted)
+            }
+        },
+        confirmButton = { TextButton(onClick = close) { Text("Rendben") } })
+}
+
+@Composable
+private fun ReviewDetails(review: ReviewStatus) {
+    val last = review.last
+    if (last != null) {
+        val reason = if (last.distanceTriggered) "100 km-es ellenőrzés" else "Heti ellenőrzés"
+        Text(reason, fontWeight = FontWeight.SemiBold)
+        Text(whenRead(last.atMs), style = MaterialTheme.typography.bodySmall, color = muted)
+        Text("${last.trips} út · ${format(last.distanceKm)} km · ${last.compared} összevethető út",
+            style = MaterialTheme.typography.bodySmall, color = muted)
+        if (last.compared == 0) Text("Még nincs elég összehasonlítható mérés.")
+        else if (last.findings.isEmpty()) Text("Az összevethető utakon nem látszott jelentős eltérés.")
+        else {
+            Text("${last.flaggedTrips} úton volt eltérés. Mutatónként a legnagyobb különbség látható.",
+                style = MaterialTheme.typography.bodySmall)
+            var all by remember(last.atMs) { mutableStateOf(false) }
+            for ((start, metric) in if (all) last.findings else last.findings.take(3)) {
+                Text("${metric.title} · ${format(metric.actual)} ${metric.unit}", color = MaterialTheme.colorScheme.tertiary)
+                Text("Jellemzően ${format(metric.usual)} ${metric.unit} · ${whenRead(start)}",
+                    style = MaterialTheme.typography.bodySmall, color = muted)
+            }
+            if (last.findings.size > 3) TextButton(onClick = { all = !all }) {
+                Text(if (all) "Kevesebb" else "További ${last.findings.size - 3} eltérés")
+            }
+        }
+    }
+    val due = review.dueAtMs
+    if (due != null) {
+        Text("Következő ellenőrzés · ${format(review.pendingKm.coerceAtMost(99.9))} / 100 km",
+            style = MaterialTheme.typography.bodyMedium)
+        LinearProgressIndicator(progress = { (review.pendingKm / ReviewSchedule.INTERVAL_KM).toFloat().coerceIn(0f, 1f) },
+            modifier = Modifier.fillMaxWidth())
+        Text("Tervezett időpont · ${whenRead(due)}", style = MaterialTheme.typography.bodySmall, color = muted)
+    } else Text("A következő ellenőrzéshez új útra van szükség.", style = MaterialTheme.typography.bodySmall, color = muted)
+}
+
+@Composable
+private fun Observations(records: List<JourneyRecord>, comparison: TripComparison, review: ReviewStatus, faults: FaultReport?, accounts: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var waiting by remember { mutableStateOf(false) }
     var answer by remember(records, faults) { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     val target = comparison.target
-    val first = comparison.observations.firstOrNull()
+    val last = review.last
+    val hasNewTrip = target != null && (last == null || target.endedAtMs!! > last.atMs)
+    val first = comparison.observations.firstOrNull()?.takeIf { hasNewTrip }
+    val hasFindings = last != null && last.flaggedTrips > 0
     val label = when {
         first != null -> "${first.title} · ${format(first.actual)} ${first.unit}"
-        target == null -> "Még nincs összehasonlítható út"
+        hasFindings -> "Legutóbbi ellenőrzés · ${last.flaggedTrips} úton volt eltérés"
+        last != null && last.compared > 0 -> "Legutóbbi ellenőrzés · nincs jelentős eltérés"
+        target == null -> "Automatikus ellenőrzés hetente vagy 100 km után"
         comparison.peers < 5 -> "Tanulás · ${comparison.peers}/5 hasonló út"
         comparison.checked == 0 -> "Kevés összevethető mérés"
         else -> "Nem látszik jelentős eltérés a hasonló utaktól"
     }
-    Disclosure(R.drawable.dash_pulse, "Szokatlan értékek", label, highlight = first != null) {
-        if (target != null) Text("${whenRead(target.startedAtMs)} · ${format(target.summary.distanceKm)} km",
-            style = MaterialTheme.typography.bodyMedium)
-        for (value in comparison.observations) {
-            Text("${value.title} · ${format(value.actual)} ${value.unit}, jellemzően ${format(value.usual)} ${value.unit}")
+    Disclosure(R.drawable.dash_pulse, "Szokatlan értékek", label, highlight = first != null || hasFindings) {
+        ReviewDetails(review)
+        if (target != null && hasNewTrip) {
+            HorizontalDivider()
+            Text("Legutóbbi út · ${whenRead(target.startedAtMs)} · ${format(target.summary.distanceKm)} km",
+                style = MaterialTheme.typography.bodyMedium)
+            for (value in comparison.observations) {
+                Text("${value.title} · ${format(value.actual)} ${value.unit}, jellemzően ${format(value.usual)} ${value.unit}")
+            }
         }
-        Text("A telefon a legutóbbi értékelhető utat hasonló hosszúságú és tempójú korábbi utakkal veti össze. Legalább öt hasonló út kell. Az eltérés önmagában nem igazol hibát.",
+        Text("A telefon hetente vagy 100 km után ellenőrzi az új, lezárt utakat. Legalább öt hasonló korábbi út kell az összevetéshez. Csak eltérésről küld értesítést. Az eltérés önmagában nem igazol hibát.",
+            style = MaterialTheme.typography.bodySmall, color = muted)
+        Text("A vizsgálat kiterjed a fogyasztásra, a bemelegedésre, a meleg alapjáratra, a töltésre, a terhelésre, a levegőellátásra és a támogatott keverékkorrekciókra. A méréseket a Naplóban, az út részleteinél találod.",
             style = MaterialTheme.typography.bodySmall, color = muted)
         if (target != null || faults != null) {
             HorizontalDivider()

@@ -14,8 +14,14 @@ class PidRepository(private val session: ElmSession, private val clock: () -> Lo
     private val supported = mutableSetOf<Int>()
     private val knownPages = mutableSetOf<Int>()
     private var lastEcuResponse = 0L
+    private var coreSinceExtra = 0
 
     suspend fun discover(): Telemetry {
+        nextDue.clear()
+        misses.clear()
+        supported.clear()
+        knownPages.clear()
+        coreSinceExtra = 0
         val first = session.read(0x00, 15_000)
         val frames = (first as? ElmReply.Data)?.frames.orEmpty().filter { it.bytes.size >= 4 }
         val chosen = frames.sortedBy { it.ecu ?: "" }.firstOrNull { 0x0C in supportedBy(0, it.bytes) }
@@ -38,7 +44,7 @@ class PidRepository(private val session: ElmSession, private val clock: () -> Lo
         }
         val now = clock()
         lastEcuResponse = now
-        telemetry = telemetry.copy(readings = Pid.entries.associateWith {
+        telemetry = telemetry.copy(readings = Pid.entries.filter { !it.extended || it.code in supported }.associateWith {
             Reading(null, now, if (knownUnsupported(it) && it != Pid.VOLTAGE) Quality.UNSUPPORTED else Quality.NO_DATA)
         })
         return telemetry
@@ -47,9 +53,20 @@ class PidRepository(private val session: ElmSession, private val clock: () -> Lo
     /** Poll one due PID, allowing slow K-line adapters to set the actual refresh rate. */
     suspend fun pollNext(): Telemetry {
         val now = clock()
-        val pid = Pid.entries.filter { telemetry.readings[it]?.quality != Quality.UNSUPPORTED }
-            .filter { (nextDue[it] ?: 0) <= now }
-            .minByOrNull { nextDue[it] ?: 0 } ?: return telemetry
+        val due = telemetry.readings.keys.filter {
+            telemetry.readings[it]?.quality != Quality.UNSUPPORTED && (nextDue[it] ?: 0) <= now
+        }
+        val core = due.filterNot { it.extended }.minByOrNull { nextDue[it] ?: 0 }
+        val extra = due.filter { it.extended }.minByOrNull { nextDue[it] ?: 0 }
+        // Give the primary data the first pass. On a saturated K-line interleave one extra
+        // request per ten primary ones. Faster adapters can fill all otherwise idle slots.
+        val pid = when {
+            core == null -> extra ?: return telemetry
+            extra != null && coreSinceExtra >= 10 && core in nextDue -> extra
+            else -> core
+        }
+        coreSinceExtra = if (pid.extended) 0 else coreSinceExtra + 1
+        var bytes: List<Int>? = null
         var value: Double? = null
         var quality = Quality.NO_DATA
         var source = "ECU"
@@ -60,6 +77,7 @@ class PidRepository(private val session: ElmSession, private val clock: () -> Lo
                 // Pin on the first valid response when capability discovery was unavailable.
                 if (telemetry.ecu == null && frame.ecu != null) telemetry = telemetry.copy(ecu = frame.ecu)
                 value = pid.decode(frame.bytes)
+                if (value != null) bytes = frame.bytes.take(pid.size)
                 if (value != null) lastEcuResponse = clock()
             }
             quality = when {
@@ -78,7 +96,7 @@ class PidRepository(private val session: ElmSession, private val clock: () -> Lo
         // Transient NO DATA is re-probed; held values retain the last successful timestamp and expire after 10 s.
         nextDue[pid] = clock() + if (failures >= 3) 15_000 else pid.intervalMs
         val lastKnown = value ?: telemetry.readings[pid]?.lastKnownValue
-        telemetry = telemetry.copy(readings = telemetry.readings + (pid to Reading(value, clock(), quality, source, lastKnown, if (value != null) clock() else telemetry.readings[pid]?.lastKnownAtMs)))
+        telemetry = telemetry.copy(readings = telemetry.readings + (pid to Reading(value, clock(), quality, source, lastKnown, if (value != null) clock() else telemetry.readings[pid]?.lastKnownAtMs, bytes)))
         // ATRV alone is not evidence that the ECU is responding.
         if (clock() - lastEcuResponse > 30_000) throw IOException("Az ECU 30 másodperce nem válaszol. Gyújtás / adapter ellenőrzése.")
         return telemetry

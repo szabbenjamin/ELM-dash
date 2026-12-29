@@ -10,8 +10,8 @@ android {
         applicationId = "hu.elmdash.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 63
-        versionName = "0.32.0"
+        versionCode = 64
+        versionName = "0.33.0"
     }
     flavorDimensions += "surface"
     productFlavors {

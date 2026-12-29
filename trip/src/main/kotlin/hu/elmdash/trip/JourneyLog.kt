@@ -40,7 +40,8 @@ data class JourneyStats(
     val minCoolant: Double? = null, val maxCoolant: Double? = null,
     val loadIntegral: Double = 0.0, val loadSeconds: Double = 0.0,
     val minVoltage: Double? = null, val maxVoltage: Double? = null,
-    val minIat: Double? = null, val maxIat: Double? = null
+    val minIat: Double? = null, val maxIat: Double? = null,
+    val engine: EngineMeasurements = EngineMeasurements()
 ) { val averageLoad: Double? get() = if (loadSeconds > 0) loadIntegral / loadSeconds else null }
 
 data class JourneyRecord(
@@ -81,6 +82,7 @@ data class JourneyLogState(
 class JourneyLog(initial: JourneyLogState = JourneyLogState(), private val id: () -> String = { UUID.randomUUID().toString() }) {
     var state = initial; private set
     private var computer = TripComputer()
+    private var sampler = EngineSampler()
     private data class Point(val at: Long, val rpm: Double?, val speed: Double?, val rate: Double?, val load: Double?)
     private var previous: Point? = null
     private var previousTank: Point? = null
@@ -156,6 +158,7 @@ class JourneyLog(initial: JourneyLogState = JourneyLogState(), private val id: (
         if (state.active == null) {
             if (rpm == null || rpm <= 0) { previous = null; return }
             computer = TripComputer()
+            sampler = EngineSampler()
             state = state.copy(active = JourneyRecord(id(), wallMs, wallMs, profile = profile, petrolPrice = latestRefillPrice()))
             previous = null; stoppedAt = null
         }
@@ -164,6 +167,7 @@ class JourneyLog(initial: JourneyLogState = JourneyLogState(), private val id: (
         if (computer.engineRestarted) {
             // The old active record still holds its previous summary; archive it before replacing it.
             archive(JourneyEnd.ENGINE_RESTART, wallMs)
+            sampler = EngineSampler()
             state = state.copy(active = JourneyRecord(id(), wallMs, wallMs, profile = profile, petrolPrice = latestRefillPrice()))
             previous = null; stoppedAt = null
         }
@@ -186,7 +190,8 @@ class JourneyLog(initial: JourneyLogState = JourneyLogState(), private val id: (
         }
         fun maximum(a: Double?, b: Double?) = if (a == null) b else if (b == null) a else maxOf(a, b)
         fun minimum(a: Double?, b: Double?) = if (a == null) b else if (b == null) a else minOf(a, b)
-        stats = stats.copy(maxSpeed = maximum(stats.maxSpeed, point.speed), maxRpm = maximum(stats.maxRpm, rpm),
+        stats = stats.copy(engine = sampler.sample(data, now, summary),
+            maxSpeed = maximum(stats.maxSpeed, point.speed), maxRpm = maximum(stats.maxRpm, rpm),
             minCoolant = minimum(stats.minCoolant, v(Pid.COOLANT)), maxCoolant = maximum(stats.maxCoolant, v(Pid.COOLANT)),
             minVoltage = minimum(stats.minVoltage, v(Pid.VOLTAGE)), maxVoltage = maximum(stats.maxVoltage, v(Pid.VOLTAGE)),
             minIat = minimum(stats.minIat, v(Pid.IAT)), maxIat = maximum(stats.maxIat, v(Pid.IAT)))
@@ -223,6 +228,7 @@ class JourneyLog(initial: JourneyLogState = JourneyLogState(), private val id: (
     }
 
     fun gap() {
+        sampler.interrupt()
         computer.gap()
         if (state.active != null) state = state.copy(active = state.active!!.copy(summary = computer.summary.copy(hasGaps = true)))
         if (state.tank.fullAtMs != null && (previousTank?.rpm ?: 0.0) > 0)
