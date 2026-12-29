@@ -1,9 +1,62 @@
-# ELM Dash — Android Auto OBD dashboard MVP
+# Chevrolet Kalos — Android és Android Auto
 
-Az **ELM Dash** egy magyar nyelvű Android-alkalmazás, amely Bluetooth ELM327 OBD-II adapteren keresztül közvetlenül olvassa az autó motoradatait, és azokat a telefonon, illetve **Android Auto kijelzőn** jeleníti meg. Mutatja többek között a fordulatszámot, vízhőfokot, motorterhelést, valamint a 10 másodperces és napi átlagfogyasztást; útnaplót vezet, tankolás alapján üzemanyagszintet és útköltséget becsül, és internetes rádiókat is lejátszik.
+A **Chevrolet Kalos** (korábban Kis pirosom és ELM Dash) egy magyar nyelvű Android-alkalmazás, amely Bluetooth ELM327 OBD-II adapteren keresztül közvetlenül olvassa az autó motoradatait, és azokat a telefonon, illetve **Android Auto kijelzőn** jeleníti meg. Mutatja többek között a fordulatszámot, vízhőfokot, motorterhelést, valamint a 10 másodperces és napi átlagfogyasztást; útnaplót vezet, tankolás alapján üzemanyagszintet és útköltséget becsül, és internetes rádiókat is lejátszik.
 
 Az Android Auto-megjelenítés a rádió médiafelületét használó **kísérleti megoldás**. Az elérhető adatok az autótól és az adaptertől függenek; a számított fogyasztás és tankszint becslés.
 
+## Az autó neve és megjelenése (0.32.0)
+
+Nyisd meg a **fogaskerék → Autó neve és megjelenése** oldalt. Az **Autó neve** mezőbe legfeljebb 32 karaktert írhatsz. A mentett név a Műszerfal tetején látszik. Üres mező esetén a fejlécben is **Chevrolet Kalos** jelenik meg. Az alkalmazás az indítóképernyőn és az Android Auto listájában Chevrolet Kalos marad.
+
+1. Írd be a rendszámot, például `ABC-123` vagy `AB CD-123` formában. A felirat legfeljebb 12 karakter lehet. Az **Elöl** és **Hátul** gombbal mindkét táblát ellenőrizheted.
+2. Válassz a 12 fényezésből, vagy az **Egyéni szín** alatt adj meg hatjegyű HEX színkódot, illetve használd a piros, zöld és kék csúszkát.
+3. A **Sötétített hátsó ablakok** jelölőnégyzet a hátsó oldalablakokat és a hátsó szélvédőt együtt változtatja. Alapból be van jelölve.
+4. A **Mentés** visszavisz a Műszerfalra. Ha mentés nélkül visszalépsz, a korábbi beállítás marad. Az **Alaphelyzet** és a **Mentés** visszaállítja az alapnevet, a piros fényezést, a sötétített hátsó üvegeket és a KALOS feliratot. Ha csak a rendszámot szeretnéd eltávolítani, hagyd üresen a mezőt és ments.
+
+A táblát a telefon rajzolja meg. A mentett név, rendszám, szín és sötétítés a többi autóbeállítással együtt bekerül a napi WebDAV-mentésbe, ha bekapcsoltad. A változtatás a fogyasztási profilt, a kalibrációt és az aktuális mérést nem módosítja.
+
+A modellt vízszintes húzással forgathatod. Négy másodperc nyugalom után magától, lassan továbbfordul. Érintésre megáll. Egy koppintás az első és hátsó lámpákat, dupla koppintás a villogó elakadásjelzőt kapcsolja ki vagy be. A két kapcsoló független, csak a képen hat.
+
+## Mit látok parkoláskor?
+
+A telefonon az élő fogyasztás, motor és jármű adatai csak élő OBD-kapcsolat alatt látszanak. A **Hol hagytam az autót?** alatt négy kártyát találsz.
+
+- **Összesített átlag** – a lezárt utak fogyasztással együtt mért litereinek összege osztva az együtt mért kilométerek összegével, százra vetítve. A közelítő jel becslést jelöl. A távok az utolsó 7, 30 és 90 naptári napra vonatkoznak, a mai napot is beleértve. Az indulás napja számít. Az összesítés a megmaradt napló és a helyi útvonalarchívum alapján készül. A korábban elveszett méréseket nem pótolja.
+- **Karbantartás** – a rögzített szervizperiódusok és a műszaki vizsga alapján jelzi a következő teendőt. A kilométeres határidőt az utoljára megadott óraállással veti össze.
+- **OBD-hibakódok** – élő kapcsolatnál, frissen mért 0 km/h mellett indítható. A motorvezérlő szabványos, tárolt és függő kódjait kérdezi le. A dátummal ellátott eredmény később is megnyitható. Sikertelen lekérdezésnél megmarad az előző eredmény. Kódtörlés, ABS és légzsákdiagnosztika nincs.
+- **Szokatlan értékek** – a telefon a legutóbbi értékelhető utat legalább öt hasonló saját úthoz viszonyítja. A fogyasztás, vízhőfok, feszültség és motorterhelés eltérései támpontot adnak. Az **Elemzés ChatGPT-vel** gomb külön kérésre legfeljebb 12 lezárt út műszaki összesítését és a legutóbbi kiolvasás kódjait küldi el. Az elemzésből kimarad az autó saját neve, a rendszám, a hely, az útvonal és az időbélyeg.
+
+## Telefonos menü (0.30.0)
+
+Az alsó sávban öt fül van. A Rádió csak a médiás változatban jelenik meg. A Műszerfal fejlécében az autó neve, a többi fülön az oldal neve látszik. A bal felső nyíl és az Android Vissza gombja egy szintet lép vissza.
+
+| Fül | Gyakori műveletek |
+| --- | --- |
+| Műszerfal | A **Csatlakozás** közvetlenül az OBD-beállításokat nyitja. Az óraállás, a napi táv, a hatótáv, a közeli események és a parkolóhely kártyájára is koppinthatsz. |
+| Üzemanyag | A **Tankoltam** gombbal olvass be egy blokkot vagy írj be tankolást. A becslés és a korábbi tankolások sorai lenyithatók. A kameraikon a mentett blokkfotót mutatja. |
+| Napló | A napi összesítés és a diagramok lenyithatók. Koppints egy útra a térképhez és a részletekhez, az összegre pedig a literárhoz és a forrásához. |
+| Szerviz | A vizsgahatáridő és az esedékes munkák összecsukva is látszanak. Egy bejegyzést lenyitva szerkesztheted az adatait. |
+| Rádió | Az állomás nevére koppintva elindul a lejátszás, a csillaggal kedvencet jelölhetsz. A **Sorrend** gombbal átrendezheted a listát, a **+ Saját** gombbal új adót adhatsz hozzá. |
+
+A jobb felső fogaskerék alatt találod az OBD-kapcsolatot, a fiókokat, a nevet és a megjelenést, az autó és a fogyasztás beállításait, az útvonalnaplót és a WebDAV-ot, az Android Auto Útinform-beállításait, a hibajelentést és az autós widgetet. Ha nincs aktív mérés, a fiókokat a profil ikonnal is elérheted. Aktív mérésnél a fejlécben a **Leállítás** gomb látszik.
+
+## Kezdőképernyő és kilométeróra (0.29.0)
+
+A **Műszerfalon** húzd oldalra az alapból piros, ötajtós 2005-ös Chevrolet Kalost a forgatáshoz. Élő kapcsolatnál a műszereket az autó és a kártyák alatt találod.
+
+Az app először élő OBD-kapcsolatnál, friss 0 km/h méréskor emlékeztet. Az előző értesítéstől vagy mentéstől számított egy hónap vagy 1000 naplózott km után szól újra, amelyik hamarabb eljön. Az értesítéshez engedélyezd az Android értesítéseit. Az emlékeztetőt az **Óraállás** ablakban kapcsolhatod ki.
+
+1. Parkolás után koppints az értesítésre, a **Műszerfal → Óraállás** kártyára vagy a **Szerviz → Kilométeróra** gombra.
+2. Válaszd a **Fotózás** vagy a **Képválasztás** gombot, vagy írd be az értéket kézzel. Az összesített **ODO** számlálót fotózd közelről. A napi **TRIP** számláló maradjon a képen kívül.
+3. Ellenőrizd a felismert számot, szükség esetén javítsd, majd koppints az **Óraállás mentése** gombra. A csökkenést és a 10 000 km-nél nagyobb ugrást újra meg kell erősíteni.
+
+A képet alapból a telefon olvassa be. A **Leolvasás ChatGPT-vel** gomb külön kérésre küldi el az újrakódolt fotót a bejelentkezett fiókkal, GPS-metaadatok nélkül. Az app az óraállást és a rögzítés idejét menti. Ezek a szervizadatokkal együtt bekerülnek a bekapcsolt WebDAV-mentésbe. A fénykép nem kerül a naplóba.
+
+## Napi WebDAV-mentés (0.28.0)
+
+A **Műszerfal → Bejelentkezés és fiókok → WebDAV** résznél a mentett fiókhoz kapcsold be a **Napi adatmentés** lehetőséget. A **Mentés most** azonnal ütemez egy további mentést. Az Android nem díjköteles hálózaton, elegendő tárhely mellett futtatja a feladatot, a pontos időpont változhat. Aktív útvonalrögzítés közben később próbálkozik újra.
+
+A WebDAV-cél alatti **ELM-Dash-mentes** mappában három váltott ZIP tárolja az utakat, tankolásokat, szervizadatokat, napi összesítéseket, rádiót, parkolási adatokat, beállításokat, lezárt útvonalfájlokat és blokkfotókat. A kapcsolat HTTPS-t használ. A ZIP nincs külön titkosítva, ezért a mappát tartsd privátan. A WebDAV-, ChatGPT- és NAP-hitelesítést új készüléken újra meg kell adni. Visszaállításhoz jelenleg ADB szükséges.
 
 ## Közeli események (0.27.0)
 
@@ -20,7 +73,7 @@ Adatforrások: [Útinform](https://www.utinform.hu/) és [Katasztrófavédelem](
 ## Tankolás, parkolóhely és szerviz (0.17.4)
 
 - **Tankolás:** helyi blokkfelismerés (ML Kit), szerkeszthető benzintípus, liter és kedvezmény utáni üzemanyagár. Mentés előtt összesítő és tele-megerősítés; a fotó nem kerül felhőbe. Bizonytalan vagy vegyes kedvezményt kézzel kell ellenőrizni. Két teletankolás összevethető a becsült fogyasztással.
-- **Hol hagytam az autót?** Pontos és háttérbeli helyengedéllyel az OBD-kapcsolat alatt automatikusan rögzíti a friss helyet motorleálláskor. Két perc után parkolásnak tekinti; 50 méternél távolabbról OSM-kártyát mutat, a gomb Google Maps gyalogos navigációt indít. Friss GPS nélkül nem talál ki helyet.
+- **Hol hagytam az autót?** Az egész térképikonos kártyára koppinthatsz. A nagyítható térképen a piros P az autó utolsó mentett helyét mutatja, alatta a rögzítés ideje és pontossága látható. A gyalogos navigációt külön gomb indítja a Google Térképben. A mentett pont akkor is megnyitható, ha közel vagy az autóhoz vagy éppen nincs friss GPS-jel. A távolság friss helyadatból számolható. Ha a két hely pontosságát is figyelembe véve 50 méternél messzebb vagy, a kártyán automatikusan megjelenik az OpenStreetMap előnézete is. A mentéshez élő OBD-kapcsolat, pontos és háttérbeli helyengedély, valamint motorleálláskor friss GPS-jel kell. Az app két percig vár az esetleges újraindításra.
 - **Szerviz:** önálló alsó menüpont; kézzel rögzíthető szervizek, kilométeróra és dátum/km intervallumok, értesítések. Külön engedélyezhető időjárásos guminyomás-emlékeztető.
 - **Rádió:** Ez az a nap! Rádió is elérhető.
 
@@ -90,11 +143,11 @@ Az eredeti képernyőképen a dátumokat, indulási és befejezési időpontokat
 
 **Fejlesztőként itt kezdd:** [AGENTS.md](AGENTS.md) → [részletes projektátadás](docs/PROJECT_HANDOFF.md). Autó, konfiguráció, felhasználói kérések, architektúra és még nem igazolt működés egy helyen. [GitHub feltöltési útmutató](docs/GITHUB.md).
 
-**Aktuális: 0.16.17.** Telefonos menü: Műszerfal · Napló · Rádió; kapcsolat a jobb felső fogaskeréken. Napi és útadatok a Naplóban. Út végén összesítő értesítés, OBD-kimaradásnál 3 perces türelem.
+A **Napló** tartalmazza a napi összesítést és az utakat. Az út végén értesítést kapsz. OBD-kimaradáskor az app három percet vár a lezárással.
 
-Elsődleges célpont az **Android Auto fejegység**; a telefon a Bluetooth-adatolvasást, a beállításokat és a demót biztosítja. Közvetlen **Bluetooth Classic ELM327 → Kotlin → Android Auto** adatút. Nem kell Torque vagy külön PID-szolgáltató. Magyar, sötét Compose telefonos kísérőfelület; széles és összecsukható kijelzőkhöz alkalmazkodó rács.
+Elsődleges célpont az **Android Auto fejegység**; a telefon a Bluetooth-adatolvasást, a beállításokat és a naplózást biztosítja. Közvetlen **Bluetooth Classic ELM327 → Kotlin → Android Auto** adatút. Nem kell Torque vagy külön PID-szolgáltató. Magyar, sötét Compose telefonos kísérőfelület; széles és összecsukható kijelzőkhöz alkalmazkodó rács.
 
-**Állapot (2026-09-16):** a hagyományos médiafelületet használó próba **megjelent a valódi, vezeték nélkül kapcsolódó Carpuride-on**; ezt a felhasználó a „2400 rpm / 89 °C” tesztfelirattal visszaigazolta. Erre épül az új **ELM Dash • AA Média** (`mediaDebug`) változat, a közös demó- és élő ELM-adatfolyammal. A **0.4.0** már valódi internetes rádiót, 14 beépített állomást, kedvenceket és naptári napi fogyasztási összesítést is tartalmaz. A jobb oldali kis médiakártya elrendezését továbbra is az AA host dönti el. A médiafelület dashboardként használata nem hivatalosan támogatott út. A korábbi `unsupportedDebug` / Car App Library változatot a telefon normál AA-indítója továbbra is elutasítja; az a DHU-s kísérleti felület marad. A bizonyítékok és a még nyitott hardvertesztek: [VALIDATION.md](VALIDATION.md).
+**Állapot (2026-09-16):** a hagyományos médiafelületet használó próba **megjelent a valódi, vezeték nélkül kapcsolódó Carpuride-on**; ezt a felhasználó a „2400 rpm / 89 °C” tesztfelirattal visszaigazolta. Erre épül az új **Chevrolet Kalos** (`mediaDebug`) változat, a közös demó- és élő ELM-adatfolyammal. A **0.4.0** már valódi internetes rádiót, 14 beépített állomást, kedvenceket és naptári napi fogyasztási összesítést is tartalmaz. A jobb oldali kis médiakártya elrendezését továbbra is az AA host dönti el. A médiafelület dashboardként használata nem hivatalosan támogatott út. A korábbi `unsupportedDebug` / Car App Library változatot a telefon normál AA-indítója továbbra is elutasítja; az a DHU-s kísérleti felület marad. A bizonyítékok és a még nyitott hardvertesztek: [VALIDATION.md](VALIDATION.md).
 
 A Car App Library főképernyőjén **nagy, színes fordulatszám–vízhőfok grafika** és négy adatsor mutatja az RPM-et, a vízhőfokot, a fogyasztást és a sebességet. A **2005-ös Kalos 1.2 8V szívó, kézi váltós profilhoz** terhelést figyelembe vevő fel/le váltási jelzés is tartozik. A jelmagyarázat és a becslés feltételei: [DRIVING_GUIDANCE.md](DRIVING_GUIDANCE.md).
 
@@ -116,9 +169,9 @@ A Car App Library főképernyőjén **nagy, színes fordulatszám–vízhőfok g
 
 ## Gyors kipróbálás autó nélkül
 
-1. Telepítsd az `ELM Dash • AA Média` debug APK-t, vagy buildeld a `mediaDebug` változatot. A Car App Library / DHU próbához továbbra is az `unsupportedDebug` tartozik.
+1. Telepítsd a `Chevrolet Kalos` debug APK-t, vagy buildeld a `mediaDebug` változatot. A Car App Library / DHU próbához továbbra is az `unsupportedDebug` tartozik.
 2. A 0.11.1-ben a felhasználó kérésére nincs telefonos demóindító gomb. Az alábbi demóleírás a belső szimulátor és a korábbi tesztek működését ismerteti; a szimulátort automatizált tesztek használják.
-3. A Műszerfalon változó RPM, sebesség, fogyasztás és motoradat jelenik meg. A **Napló** lapon külön nő a mai és az aktuális úthoz tartozó összesítés.
+3. A Műszerfalon forgasd meg a Kalost, és próbáld ki a kártyákat. Élő adatokhoz OBD-kapcsolat kell.
 4. A **Rádió** lapon indítsd el az Oxygen Music vagy egy másik állomás lejátszását. Ehhez internetkapcsolat kell; OBD-adapter nem szükséges.
 5. A műszerfal **Leállítás** gombja megszünteti az adatfolyamot. Az utolsó számértékek a helyükön maradnak, szürkén. `—` csak akkor jelenik meg, ha még nem érkezett érték.
 
@@ -190,21 +243,21 @@ Több eszköznél az `adb -s ESZKOZAZONOSITO …` formát használd. APK-fájlb�
 1. Az ELM327 legyen az autó OBD-csatlakozójában, a gyújtás legyen bekapcsolva. Az első beállítást álló autóban végezd.
 2. Samsung **Beállítások → Kapcsolatok → Bluetooth**: párosítsd az adaptert. A PIN az adapter dokumentációjában van; gyakori a `1234` vagy `0000`.
 3. Állítsd le a Torque és más OBD-appok kapcsolatát: egy SPP adapter jellemzően egy klienssel működik.
-4. ELM Dash → **Kapcsolat → Bluetooth-hozzáférés engedélyezése / Eszközlista frissítése**. Android 12+-on szükséges a **Közeli eszközök** engedély. Az értesítési engedély a leállítható állapotjelzőhöz ajánlott; elutasítása nem tiltja le a Bluetooth-hozzáférést.
-5. Válaszd ki az adaptert: azonnal mentődik. Az AA Média automatika a következő autós csatlakozáskor használja; kézi próbához **OBD-kapcsolat indítása**. Párosított eszközöket listázunk, a párosított eszközök listázásához nem kell helyadat. Az opcionális GPS-napló külön helyengedélyt igényel.
+4. Chevrolet Kalos → **Műszerfal → Csatlakozás → Engedélyezés**. Ha már van engedélyed, koppints a **Lista frissítése** gombra. Android 12+-on szükséges a **Közeli eszközök** engedély. Az értesítési engedély a leállítható állapotjelzőhöz ajánlott; elutasítása nem tiltja le a Bluetooth-hozzáférést.
+5. Válaszd ki az adaptert. A választás azonnal mentődik, az eszköz nevére koppintva válthatsz másikra. Az AA Média automatika a következő autós csatlakozáskor használja; kézi próbához **OBD-kapcsolat indítása**. Párosított eszközöket listázunk, a párosított eszközök listázásához nem kell helyadat. Az opcionális GPS-napló külön helyengedélyt igényel.
 6. Ha normál SPP-vel nem csatlakozik, leállítás után próbáld a **Kompatibilis RFCOMM módot**. Ez a nyilvános insecure RFCOMM API-t használja; nincs rejtett csatorna-1 reflection.
-7. A tesztelt Kalos nem ad `015E` üzemanyagáramot vagy MAF-ot. Alapértelmezett profilja **Kalos 1.2** (MAP/RPM/IAT becslés); a már elmentett profil megmarad. Módosítás: mérés leállítása → **fogaskerék → Fogyasztás és autó beállításai**. Más autó üzemanyagát és profilját külön állítsd be; dízelhez a Kalos-modell nem használható.
+7. A tesztelt Kalos nem ad `015E` üzemanyagáramot vagy MAF-ot. Alapértelmezett profilja **Kalos 1.2** (MAP/RPM/IAT becslés); a már elmentett profil megmarad. Módosítás: mérés leállítása → **fogaskerék → Autó és fogyasztás**. Más autó üzemanyagát és profilját külön állítsd be; dízelhez a Kalos-modell nem használható.
 8. Indítsd újra a mérést, majd ellenőrizd az RPM, sebesség és hőmérséklet életszerűségét.
 
 Bluetooth **Classic SPP** szükséges. BLE-only, Wi-Fi és USB adapter nincs az MVP-ben. A telefonra kötött USB a build/telepítésre és az Auto fejlesztői tesztre szolgál, nem az OBD-adatokra.
 
 ## Automatikus indulás az Android Autóval
 
-Egyszeri beállítás a **Kapcsolat** lapon:
+Az egyszeri beállítást a **fogaskerék → OBD-kapcsolat** menüben végezheted el.
 
 1. Párosítsd és válaszd ki az **OBD-adaptert**. A választás azonnal mentődik; nem kell a Kapcsolódás gombot megnyomni a mentéshez.
 2. Az **Automatikus OBD-kapcsolat** maradjon bekapcsolva. A `mediaDebug` frissítése ezt egyszer alapból bekapcsolja; a későbbi kikapcsolást tiszteletben tartja.
-3. Az **Autós fejegység Bluetooth-eszköze** alatt válaszd a Carpuride-ot (a teszttelefonon `W113`). Ez az ébresztőeszköz, nem az OBD-adapter. Más Bluetooth-eszközök csatlakozása nem indít olvasást.
+3. Nyisd le az **Autós fejegység** sort, majd válaszd a Carpuride-ot (a teszttelefonon `W113`). Ez az ébresztőeszköz, nem az OBD-adapter. Más Bluetooth-eszközök csatlakozása nem indít olvasást.
 4. **Automatikus háttérkapcsolat engedélyezése** → a rendszer akkumulátor-korlátozás alóli kivételének engedélyezése. A Közeli eszközök és az értesítések engedélye is szükséges az olvasáshoz, illetve a figyelmeztetéshez. A beállítás nem kapcsolja be helyetted a Bluetooth-t.
 
 Működés:
@@ -228,7 +281,7 @@ Az automatika és a hiányjelzés tesztelve szimulált AA-eseményekkel; a W113-
 - Socket csatlakozási limit: 12 s; normál parancs: 4 s; kezdeti protokollkeresés: 15 s. Timeout/cancel lezárja a socketet, ezért késői bájtok nem keverednek a következő PID-be.
 - Kézi mérésnél az újracsatlakozás legfeljebb 5 próbát tesz növekvő várakozással. AA által indított automatikus mérésnél ezután 30 másodpercenként tovább próbálkozik, amíg a munkamenet aktív. 30 s stabil mérés után a próbálkozásszámláló újraindul. Folyamatos ECU-adathiány újracsatlakozást vált ki; az `ATRV` válasz önmagában nem számít ECU-válasznak.
 - A hiányzó adat nem nulla. Sikertelen olvasásnál vagy 5 másodperces elévülésnél az utolsó számérték szürkén, „Utolsó ismert adat” jelzéssel marad a helyén. A számítás csak friss adatot kap. A számjegyek tabuláris szélességűek; a minta és az időbélyeg együtt frissül, ezért az új minták nem villannak hiányzóra két frissítés között. Az Auto szürke színezésének végső megjelenítését a host kezeli.
-- Samsung akkukezelésnél szükség esetén: **Alkalmazások → ELM Dash → Akkumulátor → Korlátlan**. Ezt az alkalmazás nem módosítja automatikusan.
+- Samsung akkukezelésnél szükség esetén: **Alkalmazások → Chevrolet Kalos → Akkumulátor → Korlátlan**. Ezt az alkalmazás nem módosítja automatikusan.
 - Beállítás és az utolsó valódi megfigyelés helyben mentődik 5 másodpercenként. Analitika és árletöltés nincs. A 0.14-ben minden változat támogatja a külön engedélyezhető GPS/OBD-naplót és saját WebDAV-célhelyet; alapból kikapcsolva. A rádiószervereknek továbbra sem küldünk OBD-adatot. Folyamatleállás után az előző mérés külön jelenik meg; az új kapcsolat új utat kezd.
 
 ## PID-ek és mértékegységek
@@ -250,7 +303,7 @@ Az automatika és a hiányjelzés tesztelve szimulált AA-eseményekkel; a W113-
 | `015E` | Üzemanyagáram | `(256A+B)/20` l/h | 0,7 s |
 | `ATRV` | Adapter tápfeszültség | Szöveges voltérték | `0142` helyettesítése |
 
-\* Soros lekérdezés: a tényleges frissítés a busz és az adapter sebességétől függ, nem garantált Hz. Három sikertelen minta után 15 s az adott PID újrapróbálási időköze. A `0142` ECU-feszültség és az `ATRV` adapterfeszültség eltérhet; a forrást kiírjuk. A MAP abszolút nyomás, nem turbónyomás. Az MVP Mode 01 egykeretes válaszokat támogat: fejléc nélküli, 11/29 bites CAN és háromfejléces legacy ISO/KWP/J1850. Nincs VIN, hibakódtörlés, gyári PID vagy többkeretes ISO-TP szolgáltatás.
+\* Soros lekérdezés: a tényleges frissítés a busz és az adapter sebességétől függ, nem garantált Hz. Három sikertelen minta után 15 s az adott PID újrapróbálási időköze. A `0142` ECU-feszültség és az `ATRV` adapterfeszültség eltérhet; a forrást kiírjuk. A MAP abszolút nyomás, nem turbónyomás. Az MVP Mode 01 egykeretes válaszokat támogat: fejléc nélküli, 11/29 bites CAN és háromfejléces legacy ISO/KWP/J1850. A külön indított 03 és 07 hibakódolvasás a többkeretes CAN-választ is kezeli. VIN, hibakódtörlés és gyári PID nincs.
 
 ## Fogyasztás és az „indítás óta” jelentése
 
@@ -261,7 +314,7 @@ l/h = MAF[g/s] × 3600 / (AFR × sűrűség[g/l]) × korrekció
 l/100 km = l/h × 100 / sebesség[km/h]    (legalább 5 km/h-nál)
 ```
 
-A benzin profil AFR-je 14,7 és sűrűsége 745 g/l; az E10 profil közelítése 14,1 és 750 g/l. Ezek állandó becslési paraméterek, nem a tank aktuális összetételének mérései. A **Kalos 1.2** profilban MAF nélkül a mért MAP, IAT és RPM alapján számolunk közelítést. A 0.7-ben a korábban ki nem választott profil alapértéke Kalos; a felhasználó által már elmentett profil megmarad. Az ECU/MAF mindig elsőbbséget kap. A Kalos névleges 1.2 motorjának számításhoz használt térfogata **1150 cm³**, a VE (töltési tényező) kiinduló értéke **0,80**. Ez nem gyári kalibráció, a fogaskerék → Fogyasztás és autó beállításai alatt módosítható. Hiányzó vagy elöregedett MAP/IAT/RPM esetén nem használunk kitalált levegőhőmérsékletet vagy helyettesítő fogyasztást; a felület megnevezi a hiányzó bemenetet. Dúsítás, dízel változó légfelesleg és motorféki befecskendezés-leállítás nem következtethető ki ebből megbízhatóan. A felirat **MAF-becslés**, illetve **MAP-becslés • kalibrálandó**, az AA érték előtt `≈` jel áll. A fix VE miatt a MAP-becslés hibája a fordulatszámtól és terheléstől függhet; az egyetlen tankolási korrekció sem helyettesít egy mért motortérképet.
+A benzin profil AFR-je 14,7 és sűrűsége 745 g/l; az E10 profil közelítése 14,1 és 750 g/l. Ezek állandó becslési paraméterek, nem a tank aktuális összetételének mérései. A **Kalos 1.2** profilban MAF nélkül a mért MAP, IAT és RPM alapján számolunk közelítést. A 0.7-ben a korábban ki nem választott profil alapértéke Kalos; a felhasználó által már elmentett profil megmarad. Az ECU/MAF mindig elsőbbséget kap. A Kalos névleges 1.2 motorjának számításhoz használt térfogata **1150 cm³**, a VE (töltési tényező) kiinduló értéke **0,80**. Ez nem gyári kalibráció, a fogaskerék → Autó és fogyasztás alatt módosítható. Hiányzó vagy elöregedett MAP/IAT/RPM esetén nem használunk kitalált levegőhőmérsékletet vagy helyettesítő fogyasztást; a felület megnevezi a hiányzó bemenetet. Dúsítás, dízel változó légfelesleg és motorféki befecskendezés-leállítás nem következtethető ki ebből megbízhatóan. A felirat **MAF-becslés**, illetve **MAP-becslés • kalibrálandó**, az AA érték előtt `≈` jel áll. A fix VE miatt a MAP-becslés hibája a fordulatszámtól és terheléstől függhet; az egyetlen tankolási korrekció sem helyettesít egy mért motortérképet.
 
 ```text
 levegősűrűség[kg/m³] = MAP[kPa] × 1000 / (287,05 × (IAT[°C] + 273,15))
@@ -319,14 +372,14 @@ Az engedékeny `HostValidator` csak debugban fut. A kísérleti csomag külön a
 
 ### Valódi Carpuride: kísérleti AA Média út
 
-1. Telepítsd a **`mediaDebug`** változatot; a neve **ELM Dash • AA Média**, csomagja `hu.elmdash.app.media`.
+1. Telepítsd a **`mediaDebug`** változatot; a neve **Chevrolet Kalos**, csomagja `hu.elmdash.app.media`.
 2. A telefon Android Auto beállításaiban a verzióinformációt tízszer megérintve engedélyezd a fejlesztői menüt. Ebben **Alkalmazásmód → Fejlesztői**, **Ismeretlen források → be**. A sikeres Carpuride-próbán ez a két beállítás volt aktív; a vezeték nélküli AA bekapcsolva maradt.
-3. A **Kapcsolat** lapon egyszer válaszd ki az OBD-adaptert és az autós Bluetooth-fejegységet, valamint engedélyezd az automatikus háttérkapcsolatot. Az AA Média változatban az automatika alapból be van kapcsolva. Autó nélkül a Demó továbbra is kézzel indítható. Másik ELM Dash változat vagy Torque ne tartson kapcsolatot ugyanazzal az adapterrel.
-4. Csatlakozz a Carpuride-hoz, és az AA alkalmazáslistájából nyisd meg az **ELM Dash • AA Média** appot. Ha friss telepítés után még hiányzik, ellenőrizd a telefon **Egyéni alkalmazásindító** listáját, majd álló helyzetben bontsd és csatlakoztasd újra az AA-t. Nem szükséges a DHU head unit server.
+3. A **fogaskerék → OBD-kapcsolat** menüben egyszer válaszd ki az OBD-adaptert és az autós Bluetooth-fejegységet, valamint engedélyezd az automatikus háttérkapcsolatot. Az AA Média változatban az automatika alapból be van kapcsolva. Másik ELM Dash változat vagy Torque ne tartson kapcsolatot ugyanazzal az adapterrel.
+4. Csatlakozz a Carpuride-hoz, és az AA alkalmazáslistájából nyisd meg a **Chevrolet Kalos** appot. Ha friss telepítés után még hiányzik, ellenőrizd a telefon **Egyéni alkalmazásindító** listáját, majd álló helyzetben bontsd és csatlakoztasd újra az AA-t. Nem szükséges a DHU head unit server.
 5. AA-csatlakozáskor alapból az utoljára kiválasztott rádió indul. A telefon **Rádió** lapján vagy az AA **Rádióállomások** listájában választhatsz másikat. A normál lejátszás/szünet gomb a valódi rádiót vezérli; előző/következő az állomások között vált.
 6. A **cím a pillanatnyi és mai átlagfogyasztást** mutatja l/100 km-ben. Az **512 × 512 pixeles borító felső, középső részének négy műszere: RPM, vízhőfok, 10 s fogyasztás, mai átlag**. Az alsó kb. 45% üres háttér az AA által rárajzolt feliratok és gombok számára; oldalt is van vágási tartalék. A 0.8-as műszerblokk magassága 202-ről 233 pixelre nőtt (+15,3%); álló helyzetben a 10 s mező „—” jelet mutat. A színek és váltási nyíl megmaradnak. A host a képet átméretezheti, vághatja vagy elrejtheti; a teljes képernyő színét az app nem állíthatja.
 7. A **Műszerek / fogyasztás** böngészőmappa vagy a **Műszerlap váltása** egyedi művelet váltja az alsó adatsort: RPM/vízhőfok/terhelés, napi liter/km és útátlag, MAP/TPS/feszültség. Az alsó sor **8 másodpercig az aktuális műszerlapot, majd 8 másodpercig az állomás nevét** mutatja. Így például az „1742 rpm • 86 °C • 18 %” és az „Oxygen Music” váltja egymást; az állomás neve nem a hosszú szenzorsor végére kerül. Szünet, kapcsolódás és rádióhiba külön jelölést kap. A váltás álló OBD-adatok mellett is működik; csak a szöveg cserélődik, a borító nem villan újra.
-8. A **Demó indítása** és **OBD / demó leállítása** külön művelet. Megnyitáskor nem indul automatikusan szimuláció vagy Bluetooth-kapcsolat. Élő kapcsolatot a mentett adapterrel az automatika indít, vagy szükség esetén kézzel a telefonon indítható.
+8. A **Leállítás** gomb az aktív OBD-mérést állítja le. Élő kapcsolatot a mentett adapterrel az automatika indít, vagy szükség esetén kézzel a telefonon indítható.
 9. Az AA többablakos kezdőnézetében ellenőrizd a kisebb médiakártyát valódi rádiólejátszás közben. A kártya rendelkezésre állását, oldalát és méretét az AA/fejegység dönti el; az app nem tudja kikényszeríteni a jobb oldali egyharmados elrendezést.
 
 A `mediaDebug` a már ténylegesen elfogadott hagyományos Android `MediaBrowserService` / `MediaSession` API-t kapcsolja össze a Media3 ExoPlayerrel, a Car App Libraryből csak a hivatalos `CarConnection` állapotfigyelőt használva. A média változat nem deklarál Car App Library szolgáltatást vagy IOT kategóriát. A saját műszergrafika adatkimaradáskor szürkül, a szöveges szenzoradatok „utolsó” jelölést kapnak. A napi összesítés korábban érvényesen mért értéke megmarad. A demó felirata leállítás után is megmarad.
@@ -348,7 +401,7 @@ cd "$ANDROID_HOME/extras/google/auto"
 # DHU 2.x alternatíva: ./desktop-head-unit --usb
 ```
 
-5. Fogadd el a telefonon megjelenő szükséges első kapcsolódási lépéseket, és keresd az **ELM Dash • Auto Lab** alkalmazást. Az Auto fejlécében közvetlenül is indítható a **Demó**, és a **Leállítás** gomb is elérhető; az első valódi adapterpárosítás és kapcsolatindítás a telefonon történik.
+5. Fogadd el a telefonon megjelenő szükséges első kapcsolódási lépéseket, és keresd a **Chevrolet Kalos Auto Lab** alkalmazást. Az Auto fejlécében közvetlenül is indítható a **Demó**, és a **Leállítás** gomb is elérhető; az első valódi adapterpárosítás és kapcsolatindítás a telefonon történik.
 6. A telefonon futó demó adatait az Auto adatlapokon is látni kell. A DHU nem OBD-szimulátor; a demó adatokat maga az app állítja elő.
 
 **Ellenőrzött működés (2026-09-15):** Samsung Galaxy Z Fold4, Android 16, Android Auto 17.6.663454 és macOS DHU 2.0 között az ADB-s kapcsolat működött. A helyben telepített app megjelent az Auto indítójában; mindhárom adatlap, az autós Demó/Leállítás gomb és az utolsó értékek szürke megőrzése működött. Ehhez a próbához nem kellett az Unknown sources kapcsoló. A közvetlen `--usb` mód ezen a gépen szinkronizációs hibával leállt; az ADB-alagút sikeres volt. Ez a teszt valódi telefonos Android Auto futás, szoftveres fejegységgel.
@@ -414,7 +467,7 @@ Platformforrások: [Media3 lejátszóesemények](https://developer.android.com/m
 
 A 0.10-es verzió útlezáráskor telefonos értesítést küld a km / liter / l/100 km adatokkal. Motorleállítás: 120 s megfigyelt nulla RPM; kapcsolatvesztés: 3 perc friss motoradat nélkül. Rövid BT-kimaradás nem külön út. Részletek: [tank és útnapló](TANK_AND_JOURNAL.md#út-végi-értesítés-010).
 
-### Telefonos navigáció (0.11)
+### Korábbi telefonos navigáció (0.11)
 
 Az alsó menü: **Műszerfal · Napló · Rádió** (a rádió nélküli változatban két pont). A jobb felső fogaskerék nyitja a Kapcsolatot, innen a fogyasztási profil és a kalibráció is elérhető. A Napló egyesíti a mai összesítést, a folyamatban lévő utat, a tankolást és az úttörténetet. A napi kártya részletei lenyithatók. A rendszer vissza gombja visszavezet a beállításokból az előző lapra.
 
@@ -430,7 +483,7 @@ A Napló tetején a **Tankolási és közlekedési diagramok** alatt napi, heti 
 
 ## 0.21 — widget és Üzemanyag menüpont
 
-Kezdőképernyős, 2×1-re méretezhető Autó-widget, a Kapcsolat oldalon hozzáadási gombbal. A körív a becsült tankszintet jelzi, színe az AA hatótávszabálya: <100 km piros, <150 narancs, 150–250 semleges, >250 zöld, ismeretlen szürke. Megerősített parkolóhely és legfeljebb 10 perces, 200 m-nél pontosabb telefonhely alapján légvonalbeli távolság; koppintásra Google Maps gyalogos navigáció. Helyhiányt és a mérés korát jelzi. Rendszeres widgetfrissítés 30 perc (Android késleltetheti), mentett adatok frissülése legfeljebb percenként, tankolás/parkolás azonnal, kézi frissítés is van. Új helyfix csak meglévő háttér-helyengedéllyel, Android 11+-on, legfeljebb 8 s várakozással. Nincs folyamatos új helyszolgáltatás.
+Kezdőképernyős, 2×1-re méretezhető Autó-widget, a **fogaskerék → Autó-widget hozzáadása** gombbal. A körív a becsült tankszintet jelzi, színe az AA hatótávszabálya: <100 km piros, <150 narancs, 150–250 semleges, >250 zöld, ismeretlen szürke. Megerősített parkolóhely és legfeljebb 10 perces, 200 m-nél pontosabb telefonhely alapján légvonalbeli távolság; koppintásra Google Maps gyalogos navigáció. Helyhiányt és a mérés korát jelzi. Rendszeres widgetfrissítés 30 perc (Android késleltetheti), mentett adatok frissülése legfeljebb percenként, tankolás/parkolás azonnal, kézi frissítés is van. Új helyfix csak meglévő háttér-helyengedéllyel, Android 11+-on, legfeljebb 8 s várakozással. Nincs folyamatos új helyszolgáltatás.
 
 Külön Üzemanyag alsó menüpont: becsült tankszint és hatótáv, Teletankoltam, tankolási napló. A Műszerfalról és az útnaplóból ezek átkerültek ide; a fogyasztásműszerek és statisztikák megmaradnak. Az újonnan feldolgozott blokkfotó mentéskor privát noBackupFilesDir/receipt-photos könyvtárba kerül JPEG-ként; az opcionális fájlnév a tankolási rekordhoz tartozik. Naplóból teljes képernyőn megnyitható. Nincs automatikus WebDAV/kép-backup. Korábbi fotókat az app törölte, ezért nem rekonstruálhatók. Megszakított bevitel nem ment tartós fotót; kézi ellenőrzés/teletank-megerősítés változatlan.
 

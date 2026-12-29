@@ -78,10 +78,7 @@ internal fun NearbyScreen() {
     }
     LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Közeli események", Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                state.updated?.let { Text(it.eventTime().takeLast(5), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
+            state.updated?.let { Text("Frissítve ${it.eventTime().takeLast(5)}", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
             if (state.running && state.summary() != state.status) Text(state.summary(), Modifier.padding(top = 8.dp))
             Text(if (denied) "Engedélyezd a pontos helyet a figyeléshez." else state.status,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp)

@@ -32,6 +32,7 @@ data class DashboardState(
 ) {
     val active: Boolean get() = phase !in listOf(Phase.STOPPED, Phase.ERROR)
     val range: RangeEstimate get() = RangeEstimate.calculate(journal.tank, daily, if (simulated || phase == Phase.DEMO) emptyList() else journal.journeys)
+    val showLiveMetrics: Boolean get() = phase == Phase.LIVE || phase == Phase.DEMO
     val carUnavailable: Boolean get() = !simulated && phase != Phase.DEMO && phase != Phase.LIVE
 }
 
@@ -57,16 +58,30 @@ class DashboardController(
         cachedRouteConfig = config
         if (!config.upload) RouteUploads.cancel(context) else RouteUploads.enqueuePending(context, true)
     }
+    suspend fun overview(records: List<JourneyRecord>, today: LocalDate) = withContext(Dispatchers.IO) {
+        val extra = VehicleHistory.earlier(context, records.mapTo(hashSetOf()) { it.id })
+        VehicleOverview.calculate(records, extra, today)
+    }
+
     fun retryRouteUploads() = RouteUploads.enqueuePending(context, true)
     private val journeyStore = JourneyStore(context)
     private val journeyLog = JourneyLog(journeyStore.load())
     private val journeyNotifications = JourneyNotifications(context)
+    private val odometer by lazy { Odometer(context) }
     private var publishedJourneyIds = journeyLog.state.journeys.map { it.id }.toSet()
     private val realDaily = DailyComputer(store.days())
     private var demoDaily = DailyComputer()
     private val mutableState = MutableStateFlow(DashboardState(lastTrip = store.lastTrip(),
         today = calendarDate(), daily = realDaily.summary(calendarDate()), journal = journeyLog.state))
     val state: StateFlow<DashboardState> = mutableState.asStateFlow()
+    private val faultScan = FaultScan(context)
+    val faults = faultScan.state
+
+    fun requestFaultScan() {
+        val current = session ?: return
+        if (state.value.canReadCodes(clock())) faultScan.request(current)
+    }
+
     private var job: Job? = null
     private var session: ElmSession? = null
     private var computer = TripComputer()
@@ -86,6 +101,7 @@ class DashboardController(
                 }
                 val routeConfig = routeConfig()
                 val routeState = mutableState.value.copy(nowMs = clock())
+                if (!demo && routeState.phase == Phase.LIVE) odometer.tick(routeState, wallClock())
                 routeRecorder.tick(routeState, wallClock(), routeLocation, routeGpsStatus, routeConfig)
                 routeStatusState.value = (if (routeConfig.record) routeGpsStatus else "Útvonalrögzítés kikapcsolva") + " • " + routeSettings.status + " • " + RouteStorage.status(context)
                 val today = calendarDate()
@@ -183,6 +199,9 @@ class DashboardController(
                             message = if (isDemo) "Szimulált adatok • nincs szükség adapterre" else "ECU: ${telemetry.ecu ?: "automatikus"} • Bluetooth SPP") }
                         liveSince = clock()
                         while (isActive) {
+                            if (faults.value.reading) faultScan.poll(currentSession, wallClock) {
+                                session === currentSession && state.value.canReadCodes(clock())
+                            }
                             val sample = repository.pollNext()
                             // Publish the sample and its clock together. Otherwise a new sample can
                             // appear to be from the future until the next 250 ms trip tick.
@@ -202,7 +221,11 @@ class DashboardController(
                             phase = if (retryForever || attempts <= 5) Phase.RETRY else Phase.ERROR,
                             message = if (retryForever) "A mentett OBD-adapter vagy az ECU nem érhető el. Automatikusan újrapróbálkozom." else "${e.message ?: "Kapcsolat megszakadt"}${if (attempts <= 5) " • próbálkozás $attempts/5" else " • Indítsd újra a kapcsolatot."}") }
                         if ((!retryForever && attempts > 5) || isDemo) break
-                    } finally { currentSession.close(); if (session === currentSession) session = null }
+                    } finally {
+                        faultScan.disconnected(currentSession)
+                        currentSession.close()
+                        if (session === currentSession) session = null
+                    }
                     delay(if (retryForever && attempts > 5) 30_000 else (1_000L shl (attempts - 1).coerceIn(0, 4)).coerceAtMost(15_000))
                 }
             } catch (e: CancellationException) { throw e }
@@ -225,7 +248,7 @@ class DashboardController(
     fun stopLiveOnly() { if (!demo) stop() }
     fun stop() {
         job?.cancel(); job = null
-        session?.close(); session = null
+        session?.let { faultScan.disconnected(it); it.close() }; session = null
         gapComputers()
         if (!demo) journeyLog.finish(JourneyEnd.STOPPED, wallClock())
         saveReal()

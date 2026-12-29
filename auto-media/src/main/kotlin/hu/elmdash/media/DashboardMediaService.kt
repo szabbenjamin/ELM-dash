@@ -198,7 +198,7 @@ class DashboardMediaService : MediaBrowserService() {
         val pause = PendingIntent.getService(this, 41, Intent(this, DashboardMediaService::class.java).setAction(ACTION_PAUSE),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL).setSmallIcon(android.R.drawable.ic_media_play)
-            .setContentTitle(radio.state.value.selected.name).setContentText(radio.state.value.recoveryMessage ?: "ELM Dash • internetes rádió")
+            .setContentTitle(radio.state.value.selected.name).setContentText(radio.state.value.recoveryMessage ?: "Chevrolet Kalos • internetes rádió")
             .setContentIntent(mediaSession.controller.sessionActivity).setOnlyAlertOnce(true)
             .setStyle(Notification.MediaStyle().setMediaSession(mediaSession.sessionToken).setShowActionsInCompactView(0))
             .addAction(Notification.Action.Builder(android.R.drawable.ic_media_pause, "Rádió szünet", pause).build())

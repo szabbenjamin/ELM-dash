@@ -16,17 +16,26 @@ class ElmApplication : Application() {
 }
 
 class MainActivity : ComponentActivity() {
+    private val odometerRequest = mutableIntStateOf(0)
     private val fuelRequest = mutableIntStateOf(0)
+    private fun handleRequest(intent: Intent) {
+        when (intent.action) {
+            "hu.elmdash.OPEN_FUEL" -> fuelRequest.intValue++
+            hu.elmdash.connection.Odometer.ACTION -> odometerRequest.intValue++
+            else -> return
+        }
+        intent.action = null
+    }
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == "hu.elmdash.OPEN_FUEL") fuelRequest.intValue++
+        handleRequest(intent)
     }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (intent.action == "hu.elmdash.OPEN_FUEL") fuelRequest.intValue++
+        if (savedInstanceState == null) handleRequest(intent)
         enableEdgeToEdge(statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
-        setContent { ElmDashboard(DashboardGraph.get(this), BuildConfig.FLAVOR, radioContent(), openFuelRequest = fuelRequest.intValue, parkingPreview = BuildConfig.DEBUG && intent.getBooleanExtra("parking_preview", false)) }
+        setContent { ElmDashboard(DashboardGraph.get(this), BuildConfig.FLAVOR, radioContent(), openFuelRequest = fuelRequest.intValue, openOdometerRequest = odometerRequest.intValue, parkingPreview = BuildConfig.DEBUG && intent.getBooleanExtra("parking_preview", false)) }
     }
 }

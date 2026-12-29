@@ -107,6 +107,7 @@ class RouteRecorder(private val context: Context,
         val file = open ?: return
         file.appendText((record?.let { RouteReport.summary(it) } ?: JSONObject()).put("type", "end").put("utc", Instant.ofEpochMilli(record?.endedAtMs ?: wall).toString())
             .put("reason", record?.end?.name ?: "RECORDING_DISABLED").put("partial", capped || record == null || record.summary.hasGaps)
+            .put("containsEstimate", record?.summary?.containsEstimate)
             .put("distanceKm", record?.summary?.distanceKm ?: JSONObject.NULL).put("fuelLiters", record?.summary?.fuelLiters ?: JSONObject.NULL)
             .put("averageLitersPer100Km", record?.summary?.averageL100 ?: JSONObject.NULL)
             .put("estimatedCostHuf", record?.estimatedCostHuf ?: JSONObject.NULL).toString() + "\n")

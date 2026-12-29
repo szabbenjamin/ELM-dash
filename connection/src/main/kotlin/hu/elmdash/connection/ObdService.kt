@@ -127,7 +127,7 @@ class ObdService : Service() {
         val open = packageManager.getLaunchIntentForPackage(packageName)!!
         val stop = PendingIntent.getService(this, 1, Intent(this, ObdService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(this, "obd").setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
-            .setContentTitle("ELM Dash • OBD-kapcsolat").setContentText(text)
+            .setContentTitle("Chevrolet Kalos • OBD-kapcsolat").setContentText(text)
             .setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
             .setOngoing(true).setOnlyAlertOnce(true).addAction(0, "Leállítás", stop).build()
     }

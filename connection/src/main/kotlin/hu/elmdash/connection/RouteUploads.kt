@@ -64,8 +64,17 @@ class WebDavClient(private val client: OkHttpClient = OkHttpClient.Builder()
         val status = request(config, destination + file.name, "PUT", file)
         if (status !in 200..299) throw DavFailure(status)
     }
+    fun checkBackup(config: RouteConfig, file: File) {
+        val request = Request.Builder().url(config.destination() + file.name).head()
+            .header("Authorization", "Basic " + Base64.getEncoder().encodeToString("${config.username}:${config.password}".toByteArray(Charsets.UTF_8))).build()
+        client.newCall(request).execute().use {
+            if (!it.isSuccessful) throw DavFailure(it.code)
+            if (it.header("Content-Length")?.toLongOrNull() != file.length()) throw java.io.IOException()
+        }
+    }
+
     internal fun request(config: RouteConfig, url: String, method: String, file: File? = null): Int {
-        val body = file?.asRequestBody((if (file.extension == "html") "text/html; charset=utf-8" else "application/x-ndjson; charset=utf-8").toMediaType()) ?: ByteArray(0).toRequestBody()
+        val body = file?.asRequestBody((if (file.extension == "zip") "application/zip" else if (file.extension == "html") "text/html; charset=utf-8" else "application/x-ndjson; charset=utf-8").toMediaType()) ?: ByteArray(0).toRequestBody()
         val request = Request.Builder().url(url).method(method, body)
             .apply { if (method == "PROPFIND") header("Depth", "0") }
             .header("Authorization", "Basic " + Base64.getEncoder().encodeToString("${config.username}:${config.password}".toByteArray(Charsets.UTF_8))).build()

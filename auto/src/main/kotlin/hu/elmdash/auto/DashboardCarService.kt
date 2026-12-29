@@ -78,7 +78,7 @@ class DashboardCarScreen(context: CarContext, private val page: Int) : Screen(co
             pane.addAction(Action.Builder().setTitle("Szenzorok")
                 .setOnClickListener { screenManager.push(DashboardCarScreen(carContext, 2)) }.build())
         }
-        return PaneTemplate.Builder(pane.build()).setTitle(if (page == 0) "Kalos 1.2 • LAB" else "ELM Dash • LAB")
+        return PaneTemplate.Builder(pane.build()).setTitle(if (page == 0) "Kalos 1.2 • LAB" else "Chevrolet Kalos • LAB")
             .setActionStrip(actions).setHeaderAction(if (page == 0) Action.APP_ICON else Action.BACK).build()
     }
 }

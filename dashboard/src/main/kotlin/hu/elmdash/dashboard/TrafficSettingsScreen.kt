@@ -34,7 +34,6 @@ fun TrafficSettingsScreen() {
         message = "Automatikus AA-induláshoz a helyengedély legyen Mindig engedélyezett."
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Útinform az Android Autóban", style = MaterialTheme.typography.headlineSmall)
         Text("A közeli eseményeket a helyzet és a haladási irány alapján szűrjük. Nincs Waze-útvonal vagy térképi útillesztés: párhuzamos útról is jöhet találat. A távolság légvonalbeli becslés.")
         Row { Switch(enabled, { enabled = it }); Text("Útinform bekapcsolása", Modifier.padding(12.dp)) }
         Text("A helyfigyelés nem ment útvonalat és nem küld koordinátát a NAP-nak. Az OBD-től és az útnaplótól független. Internetet és GPS-t használ.")

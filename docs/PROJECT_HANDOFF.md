@@ -1,8 +1,8 @@
-# ELM Dash — projektátadás és termékkövetelmények
+# Chevrolet Kalos — projektátadás és termékkövetelmények
 
-Állapot: **2026-10-21 · 0.17.2**. Ez a fájl a beszélgetés nélkül is használható fejlesztői összefoglaló. A régebbi tesztek bizonyítékai a [VALIDATION.md](../VALIDATION.md)-ben, a buildparancsok a [README.md](../README.md)-ben vannak.
+Aktuális kiadás **2026-12-29 · 0.32.0**. A legújabb változtatások a fájl végén vannak. Ez a fájl a beszélgetés nélkül is használható fejlesztői összefoglaló. A régebbi tesztek bizonyítékai a [VALIDATION.md](../VALIDATION.md)-ben, a buildparancsok a [README.md](../README.md)-ben vannak.
 
-## Aktuális felület (0.16.17)
+## Korábbi felület (0.16.17)
 
 - AA borító: RPM / terhelés; 10 s fogyasztás / napi fogyasztás; vízhőfok / aktuális út km / hatótáv. A korábbi elrendezések alább történeti bejegyzések.
 - Világosított csempék, 4%-kal magasabb adatblokk. Az alsó szövegsor állandó rádiónév; nincs műszer/rádió/hatótáv/Útinform váltogatás.
@@ -19,7 +19,7 @@ A telefonos UI nem helyettesíti az AA célt. Jelenleg a valódi fejegységen m�
 
 | Tulajdonság | Megerősített adat / alkalmazott beállítás |
 |---|---|
-| Autó | Chevrolet Kalos, 2005 |
+| Autó | Piros, ötajtós Chevrolet Kalos ferdehátú, 2005 |
 | Motor | 1.2 8V E-TEC, 72 LE / 54 kW profil |
 | Feltöltés / váltó | Szívó benzines, kézi váltó; megerősített profil |
 | Számítási hengerűrtartalom | 1150 cm³ |
@@ -93,9 +93,9 @@ Az értesítéshez POST_NOTIFICATIONS engedély és engedélyezett „Út végi 
 
 Az útnaplóban: indulás/befejezés/lezárás oka, távolság, liter, átlag, időtartam, átlag/max sebesség, mozgás/alapjárat ideje, alapjárati üzemanyag, max RPM, min/max vízhőfok, átlagos terhelés, forrás és lefedettség. A 0.14 opcionálisan külön részletes GPS/OBD-fájlt is készít; az összesítő CSV továbbra sem tartalmaz helyadatot. CSV: UTF-8 BOM, pontosvessző, idézett mezők, UTC időbélyeg; a telefon helyi időt mutat.
 
-### Telefonos navigáció (0.11)
+### Telefonos navigáció (0.30.0)
 
-Alul **Műszerfal · Napló · Rádió**. Jobb felső fogaskerék → Kapcsolat → Fogyasztás és autó beállításai. Az egykori „Út/nap” és „Napló” egyesült. Napló tetején napi összesítés, lenyitható részletek és aktív út, utána tank és előzmények. Android Back és fejléc nyíl visszalép. Rádió nélküli változatban csak két alsó pont van.
+Alul **Műszerfal · Üzemanyag · Napló · Szerviz · Rádió**. A rádió nélküli változatban az első négy fül érhető el. A jobb felső fogaskerék a beállításokat nyitja. Az OBD-kapcsolat innen vagy a Műszerfal **Csatlakozás** sorából érhető el. A fejléc nyila és az Android Vissza gombja az előző képernyőre visz. A tankolások az Üzemanyag lapon, a napi és az útadatok a Naplóban találhatók.
 
 ## 5. Forrástérkép és adatfolyam
 
@@ -393,3 +393,45 @@ A három országos végpont párhuzamosan frissül. A 15 percnél régebbi forr�
 ## 0.27.1 — Bejelentkezés és fiókok
 
 Műszerfal → Bejelentkezés és fiókok. A ChatGPT böngészős belépése blokkfotó nélkül indítható. A WebDAV a mentett alapcímet és mappát használja, a jelszót újból be kell írni. A mentés előtt az alapcímet PROPFIND kéréssel ellenőrzi (Depth 0, HTTP 207), írási jogot nem tesztel. A feltöltés külön kapcsolható. A NAP-portálon kapott HTTP Pull link a régi Útinform-beállításba kerül. A Közeli események egyik fiókot sem igényli.
+
+## 0.28.0 — WebDAV adatmentés
+
+Az AppBackupWorker az Android WorkManagerben 24 órás periódussal, nem díjköteles hálózaton, elegendő tárhely mellett fut. A beállítás a Bejelentkezés és fiókok, valamint az Útvonal és WebDAV képernyőn található. Az első mentés bekapcsoláskor ütemeződik, később külön kézi mentés kérhető. A szerver, a mappa és a felhasználó változása letiltja a régi feladat feltöltését. Az új célt ki- és bekapcsolással kell jóváhagyni. A külön útvégi feltöltéstől független.
+
+Formátum: ZIP, format.txt, shared_prefs XML-ek, no_backup/routes-v1 és no_backup/receipt-photos. Hozzáférési adatok, diagnosztikai és Android-gyorsítótárak, munkasorok nem kerülnek bele. A célmappa alatt az ELM-Dash-mentes könyvtárban három fájlt váltogat egy engedélyezési ciklusban. A következő sorszámot csak sikeres PUT és HEAD méretegyezés után mentjük. Újbóli engedélyezés új fájlsorozatot kezd, az előző sorozatot nem törli. A visszaállítást üres, leállított tesztpéldányon, ellenőrzött archívumból, a megfelelő appjogosultságokkal teszteltük. Éles adatokat sose írj felül ellenőrzés és külön kérés nélkül.
+
+## 0.29.0 — Kis pirosom, kezdőképernyő és kilométeróra
+
+A megjelenített név megváltozott. A telepített csomag, a WebDAV-mentések neve, a kulcsok és a helyi tárolók változatlanok. A dashboard modul Garage és KalosView osztályai a telefonon használatosak. A 3D-nézet OpenGL ES 2.0-val, helyi geometriával és árnyalókkal, igény szerint rajzol. A háló forrása a scripts/kalos.py, az eredmény a dashboard/src/main/res/raw/kalos.bin. A forma az [ötajtós oldalnézeti rajz](https://rawcatalog.com/cdn/images/cropped/0/cropped_84_44dd2b81f64e4b20.jpg), [első](https://www.njuskalo.hr/image-w920x690/auti/chevrolet-kalos-1.2-se-klima-sredisnje-daljinsko-12-2004-7.900-kuna-slika-127567821.jpg) és [hátsó fotó](https://img.carswp.com/chevrolet/kalos/chevrolet_kalos_2003_pictures_8_b.jpg) alapján készült közelítés. A fotókat az app nem tartalmazza és nem tölti le.
+
+A DashboardController másodpercenként ellenőrzi a valódi LIVE kapcsolatot. Az Odometer az első alkalommal, majd az utolsó kézbesítés vagy mentés után egy helyi naptári hónappal vagy 1000 naplózott km után jelez. A mért sebesség legfeljebb 2500 ms-os, pontosan nulla legyen. Az aktív út mentéskor már megtett részét levonjuk. A táv a megőrzött naplóból becsült, a kimaradt utak nem számítanak. A 361-es értesítés az OPEN_ODOMETER művelettel a telefonos ablakot nyitja. Az emlékeztető külön kikapcsolható.
+
+A korábbi elm-maintenance/odometer mező és a dátumozott előzmény közös a Műszerfal és a Szerviz számára. Az ablak a legutóbbi és legfeljebb hat korábbi leolvasást mutatja. A helyi ML Kit után külön, kifejezett választás a ChatGPT. Demóban nincs mentés. A fotó nem része a mentésnek.
+
+## 0.29.1 — Kerekebb Kalos és parkolótérkép
+
+A felhasználó kérésére domborúbb a motorháztető, a kerékívek, az oldalfal, a tető és a hátsó rész. A tetőoszlopok és az üvegek közös határpontokat használnak. A modell forgatható, a kezdőnézet kissé jobban szemből mutatja az autót.
+
+A Műszerfal térképikonos „Hol hagytam az autót?” kártyájának egésze megnyitja a Parkolóhely nézetet. A megerősített vagy két perce függő pont friss telefonhely nélkül is megjelenik. A térképen piros P jelzi az autót, a gyalogos navigáció külön gomb. A távolság és az 50 méteres automatikus előnézet továbbra is friss telefonhelyet igényel. Mentett pont hiányában az app elmagyarázza az automatikus mentést és felajánlja a hiányzó helyengedélyek beállítását. A WebView magasságát az aktuális elrendezésből számoljuk, a százalékos és a vh alapú CSS-magasság önmagában egyes eszközökön üres térképet eredményez.
+
+## 0.30.0 — Kompakt telefonos menü
+
+- A `DashboardNavigation.kt` tartalmazza az oldalak, az ikonok, a közös fejléc, a legalább 60 dp magas fülek és a lenyitható sorok leírását. Az `ElmDashboard.kt` a megnyitott oldalak sorrendjét és az egyes oldalak menthető állapotát kezeli. Az óraállás-értesítés és az üzemanyagos widget továbbra is a saját céloldalára visz.
+- A fogaskerék önálló menüt nyit. A kiválasztott adaptert és az autós fejegységet egy-egy sorban lehet megváltoztatni. Mérés közben a fejlécben marad a Leállítás gomb, a fiókok a beállításokból érhetők el.
+- A Napló útsorára koppintva megnyílik a meglévő térképes jelentés. Az ár külön nyitja a literár és a forrás adatait. Az Üzemanyag lapon a blokkfotó közvetlenül megnyitható. A Szerviz lapon az esedékesség lenyitás nélkül is olvasható.
+- A rádióállomások egysoros listában látszanak. A kedvencek, a keresés, az átrendezés és a saját adók kezelése megmaradt. Az Android Auto szolgáltatásai, az adatformátumok, az OBD-számítások és a mentések működése a 0.29.1-hez képest változatlan.
+
+## 0.31.0 — Beállítható rendszám és karosszériaszín
+
+- A fogaskerék → Rendszám és szín önálló szerkesztőoldal. Az előnézet ugyanazt a forgatható Kalost használja, mint a kezdőlap. Az Elöl és Hátul gombok 90 és 270 fokra állítják a nézetet. A tizenkét alapszín mellett tetszőleges 24 bites RGB-szín választható.
+- A Mentés az `elm-dashboard` beállítások `carPlate` és `carPaintRgb` kulcsát együtt írja, majd a Műszerfalra lép. A bekapcsolt napi WebDAV-mentés ezeket is tartalmazza. A mentetlen módosítások eldobhatók. A frissítés nem írja át a meglévő adatokat, hiányzó beállításoknál piros karosszéria és KALOS felirat jelenik meg.
+- A generált háló mindkét végén 520 × 110 mm-es táblafelület van. A `PlateTexture.kt` helyben rajzolja a feliratot. A renderelő a szöveg változásakor frissíti a két táblán használt közös textúrát. A hátsó tábla vízszintes koordinátája fordított, így a felirat olvasható marad. A fényezés a festett elemekre és az illesztések árnyalatára hat, a lámpákra, a krómra, az üvegekre és az abroncsokra nem.
+
+## 0.32.0 — Chevrolet Kalos, parkolási összesítés és 3D-megjelenés
+
+- A launcher és az Android Auto neve Chevrolet Kalos. A fogaskerék → Autó neve és megjelenése oldalon a saját név az `elm-dashboard/carName` mezőbe kerül. Legfeljebb 32 karakter, üresen Chevrolet Kalos. A Műszerfal fejlécében ez a név jelenik meg. A rendszámmal és színnel együtt mentett `tintedRearWindows` alapból igaz. A hátsó oldalüveg és a hátsó szélvédő sötétítését a shader az első és hátsó ajtót elválasztó oszloptól számítja. A két szélvédő felső határa lejjebb került.
+- A modell egy koppintásra az első és hátsó világítást, kettőre az elakadásjelzőt kapcsolja. Az indexek 350 ms-onként váltanak. A 3D-nézet 4 s nyugalom után másodpercenként 7 fokot fordul. Érintésre, háttérbe kerüléskor és a nézet eltűnésekor megáll. A gombok és a kézi forgatás elsőbbséget kapnak. A fények és az elfordulás csak felületi állapotok.
+- A telefonos élő műszerek csak LIVE és a belső DEMO állapotban láthatók. A parkolás alatt a VehicleOverview a lezárt utakhoz korábbi összesítőket is keres. Az átlag alapja a párosított liter és táv összege. A 7/30/90 napos időablak az indulás helyi dátuma szerint számol. A részletes napló továbbra is 200 utat őriz. A kieső utaknál az `elm-journal` új `trip-total:` kulcsába kerül az összesítés. Régebbi, még elérhető JSONL-fájlokból a fejléc és a záróösszesítés olvasható vissza. Egy útazonosító egyszer számít. A szervizek közül azonos munkanév esetén a legújabb periódus és a mentett óraállás számít. A műszaki vizsga külön határidő.
+- A közös ElmSession csak kézi kérésre indít szabványos, kibocsátáshoz kapcsolódó tárolt és függő kódolvasást (`03`, `07`). A feltétel LIVE állapot és ténylegesen friss 0 km/h mérés. A 04 törlés nincs az engedélyezett parancsok között. Lásd az [ELM327 gyártói leírást](https://www.elmelectronics.com/wp-content/uploads/2017/04/ELM327L_DSB.pdf#page=36) és az [SAE J1979 szolgáltatáslistáját](https://www.normsplash.com/Samples/SAE/127259432/SAE-J-1979-2017-en-2.pdf#page=8). A NO DATA, hibás és hiányos válasz ismeretlen, csak explicit üres válasz igazol üres kódlistát. Teljes kudarc meghagyja a korábbi eredményt. Részleges eredménynél mindkét kategória állapota és a kiolvasás ideje látszik.
+- A TripPatterns legalább 1 km-es, legalább 60 s sebességmérést tartalmazó lezárt utat értékel 5–15 korábbi, azonos profilú, hasonló távú, sebességű és alapjárati arányú út alapján. Mutatónként medián, mediántól vett abszolút eltérés és egy minimális különbség szűri a jelzést. Kiértékelhető minták nélkül az app jelzi az adathiányt.
+- A ChatGPT-értékelés csak a külön gombbal kérhető. A VehicleAnalysis legfeljebb 12 lezárt út előre meghatározott műszaki mutatóit és az ellenőrzött szabványos kódokat adja át, saját név, rendszám, idő, azonosító, szabad szöveg és helyadat nélkül. A válasz tájékoztató jellegű, semmilyen adatot nem módosít.

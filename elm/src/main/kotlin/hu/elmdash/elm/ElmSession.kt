@@ -26,6 +26,10 @@ class ElmSession(private val transport: ElmTransport) {
         ElmParser.mode01(transport.exchange("01%02X".format(pid), timeoutMs), pid)
     }
 
+    suspend fun readCodes(service: FaultService): List<String>? = mutex.withLock {
+        TroubleCodes.parse(transport.exchange(service.command, 4_000), service)
+    }
+
     suspend fun adapterVoltage(): Double? = mutex.withLock { ElmParser.voltage(transport.exchange("ATRV")) }
     fun close() = transport.close()
 }

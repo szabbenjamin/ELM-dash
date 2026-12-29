@@ -8,8 +8,7 @@ import java.time.LocalDate
 
 class MaintenanceStore(private val context: Context) {
     private val prefs = context.getSharedPreferences("elm-maintenance", Context.MODE_PRIVATE)
-    var odometer: Double? get() = prefs.getString("odometer", null)?.toDoubleOrNull()
-        set(value) { require(value == null || value.isFinite() && value >= 0); prefs.edit().putString("odometer", value?.toString()).apply() }
+    val odometer: Double? get() = prefs.getString("odometer", null)?.toDoubleOrNull()
     var inspectionDue: LocalDate? get() = prefs.getString("inspectionDue", null)?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
         set(value) { prefs.edit().putString("inspectionDue", value?.toString()).apply(); MaintenanceWorker.schedule(context) }
     fun entries(): List<ServiceEntry> = runCatching {

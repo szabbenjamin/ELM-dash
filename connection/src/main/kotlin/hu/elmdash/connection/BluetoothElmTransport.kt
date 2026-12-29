@@ -48,7 +48,7 @@ class BluetoothElmTransport(
 
     override suspend fun exchange(command: String, timeoutMs: Long): String = mutex.withLock {
         // Read-only vehicle allowlist; no arbitrary commands / DTC clearing / ECU coding surface.
-        require(command.matches(Regex("01[0-9A-F]{2}")) || command in setOf("ATZ", "ATE0", "ATL0", "ATS1", "ATH1", "ATSP0", "ATAT1", "ATST64", "ATRV"))
+        require(command.matches(Regex("01[0-9A-F]{2}")) || command in setOf("03", "07", "ATZ", "ATE0", "ATL0", "ATS1", "ATH1", "ATSP0", "ATAT1", "ATST64", "ATRV"))
         try {
             withTimeout(timeoutMs) {
                 withContext(Dispatchers.IO) {

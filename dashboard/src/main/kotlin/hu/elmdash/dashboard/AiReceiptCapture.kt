@@ -58,7 +58,7 @@ internal fun ReceiptCapture(onSuggestion:(String,String,String,String)->Unit,onB
         else models=emptyList()
     }
     fun login(client:String?) {
-        status(true);message="Belépés a böngészőben. Utána térj vissza az ELM Dash-be."
+        status(true);message="Belépés a böngészőben. Utána térj vissza a Chevrolet Kalos appba."
         scope.launch {
             try {
                 ai.login(client) { url->context.startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url))) }

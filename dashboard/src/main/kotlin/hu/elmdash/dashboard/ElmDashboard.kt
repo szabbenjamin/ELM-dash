@@ -16,8 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,93 +33,89 @@ import hu.elmdash.trip.*
 import java.util.Locale
 
 private val Lime = Color(0xFFB8F568)
-private val Ink = Color(0xFF0B1117)
-private val Panel = Color(0xFF151F28)
-private val Muted = Color(0xFF94A5B4)
+private val Ink = Color(0xFF121416)
+private val Panel = Color(0xFF202328)
+private val Muted = Color(0xFFA8AFBA)
 private val Blue = Color(0xFF87C9FF)
 private val Amber = Color(0xFFFFCD80)
 private fun number(value: Double?, digits: Int = 1): String = value?.let { String.format(Locale.forLanguageTag("hu-HU"), "%.${digits}f", it) } ?: "—"
 
 @Composable
-fun ElmDashboard(controller: DashboardController, autoSurface: String, radioContent: (@Composable () -> Unit)? = null, parkingPreview: Boolean = false, openFuelRequest: Int = 0) {
+fun ElmDashboard(controller: DashboardController, autoSurface: String, radioContent: (@Composable () -> Unit)? = null, parkingPreview: Boolean = false, openFuelRequest: Int = 0, openOdometerRequest: Int = 0) {
     val state by controller.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var stack by rememberSaveable { mutableStateOf(listOf(Page.HOME)) }
+    val page = stack.last()
+    val tabState = rememberSaveableStateHolder()
+    var appearance by remember(controller) { mutableStateOf(controller.store.carAppearance) }
+    fun select(tab: Page) { stack = listOf(tab) }
+    fun open(child: Page) {
+        // Reopening the editor starts from the saved car, never a discarded preview.
+        if (child == Page.APPEARANCE) tabState.removeState(child.name)
+        stack = stack + child
+    }
+    fun back() { if (stack.size > 1) stack = stack.dropLast(1) }
+    BackHandler(stack.size > 1) { back() }
+
     var accountsOpen by rememberSaveable { mutableStateOf(false) }
-    var nearbyOpen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(nearbyOpen) { nearbyOpen = false }
-    var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    var trafficSettingsOpen by rememberSaveable { mutableStateOf(false) }
-    var diagnosticsOpen by rememberSaveable { mutableStateOf(false) }
-    var routeSettingsOpen by rememberSaveable { mutableStateOf(false) }
-    var fuelSettingsOpen by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(openFuelRequest) {
-        if (openFuelRequest > 0) {
-            nearbyOpen = false
+    val odometer = remember(context) { Odometer(context) }
+    var odoOpen by rememberSaveable { mutableStateOf(false) }
+    val reading = remember(odoOpen, odometer) { odometer.latest() }
+    LaunchedEffect(openOdometerRequest) {
+        if (openOdometerRequest > 0) {
+            select(Page.HOME)
             accountsOpen = false
-            tab = 1
-            settingsOpen = false
-            trafficSettingsOpen = false
-            routeSettingsOpen = false
-            fuelSettingsOpen = false
+            odoOpen = true
         }
     }
-    BackHandler(settingsOpen) { if (diagnosticsOpen) diagnosticsOpen = false else if (trafficSettingsOpen) trafficSettingsOpen = false else if (routeSettingsOpen) routeSettingsOpen = false else if (fuelSettingsOpen) fuelSettingsOpen = false else settingsOpen = false }
+    LaunchedEffect(openFuelRequest) {
+        if (openFuelRequest > 0) {
+            odoOpen = false
+            accountsOpen = false
+            select(Page.FUEL)
+        }
+    }
     val stop = {
         AutoObd.pause(context)
         controller.stop()
         context.stopService(Intent(context, ObdService::class.java))
         Unit
     }
-    MaterialTheme(colorScheme = darkColorScheme(primary = Lime, onPrimary = Ink, background = Ink,
+    MaterialTheme(colorScheme = darkColorScheme(primary = Coral, onPrimary = Ink, background = Ink,
         surface = Panel, onSurface = Color(0xFFF3F6F8), onSurfaceVariant = Muted, secondary = Blue)) {
+        if (odoOpen) OdometerDialog(state, odometer) { odoOpen = false }
         if (accountsOpen) AccountsDialog(controller) { accountsOpen = false }
-        Scaffold(containerColor = Ink, bottomBar = {
-            NavigationBar(containerColor = Ink, tonalElevation = 0.dp) {
-                (listOf("Műszerfal", "Üzemanyag", "Napló", "Szerviz") + if (radioContent != null) listOf("Rádió") else emptyList()).forEachIndexed { i, title ->
-                    NavigationBarItem(selected = !settingsOpen && tab == i, onClick = { tab = i; nearbyOpen = false; settingsOpen = false; fuelSettingsOpen = false; routeSettingsOpen = false; trafficSettingsOpen = false },
-                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Lime, selectedTextColor = Lime,
-                            indicatorColor = Lime.copy(alpha = 0.15f), unselectedIconColor = Muted, unselectedTextColor = Muted),
-                        icon = { Text(listOf("◫", "◔", "▤", "⚒", "♫")[i], fontSize = 23.sp) }, label = { Text(title) })
-                }
-            }
-        }) { insets ->
-            Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 20.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("ELM / DASH", fontWeight = FontWeight.Black, fontSize = 23.sp, letterSpacing = 2.sp)
-                        Text(when (autoSurface) { "media" -> "ANDROID AUTO MÉDIA  ·  0.27.1"; "unsupported" -> "ANDROID AUTO LAB  ·  0.27.1"; else -> "DIRECT BLUETOOTH OBD  ·  0.27.1" }, color = Muted, fontSize = 10.sp, letterSpacing = 1.5.sp)
+        Scaffold(containerColor = Ink, bottomBar = { TabBar(page, radioContent != null, ::select) }) { insets ->
+            Column(Modifier.fillMaxSize().padding(insets).consumeWindowInsets(insets).imePadding().padding(horizontal = 16.dp)) {
+                PageHeader(page, appearance.displayName, stack.size > 1, state.active, ::back, { accountsOpen = true },
+                    { open(Page.SETTINGS) }, stop)
+                tabState.SaveableStateProvider(page.name) {
+                    when (page) {
+                        Page.HOME -> TelemetryScreen(controller, state, parkingPreview, reading, appearance, onOdometer = { odoOpen = true },
+                            onFuel = { select(Page.FUEL) }, onJournal = { select(Page.JOURNAL) },
+                            onService = { select(Page.SERVICE) }, onAccounts = { accountsOpen = true },
+                            onNearby = { open(Page.NEARBY) }, onConnect = { open(Page.CONNECTION) })
+                        Page.FUEL -> FuelScreen(controller, state)
+                        Page.JOURNAL -> JournalScreen(controller, state)
+                        Page.SERVICE -> MaintenanceScreen(state.journal.journeys, reading?.km) { odoOpen = true }
+                        Page.RADIO -> {
+                            if (state.carUnavailable) Text("Nincs kapcsolat az autóval", color = Amber, fontSize = 13.sp,
+                                modifier = Modifier.padding(bottom = 6.dp))
+                            radioContent?.invoke()
+                        }
+                        Page.NEARBY -> NearbyScreen()
+                        Page.SETTINGS -> SettingsMenu(state, { accountsOpen = true }, ::open)
+                        Page.CONNECTION -> ConnectionScreen(controller, state, autoSurface) { select(Page.HOME) }
+                        Page.APPEARANCE -> AppearanceScreen(appearance) { updated ->
+                            controller.store.carAppearance = updated
+                            appearance = updated
+                            select(Page.HOME)
+                        }
+                        Page.PROFILE -> FuelSettingsScreen(controller, state)
+                        Page.ROUTE -> RouteSettingsScreen(controller)
+                        Page.TRAFFIC -> TrafficSettingsScreen()
+                        Page.DIAGNOSTICS -> DiagnosticsScreen()
                     }
-                    if (nearbyOpen) IconButton(onClick = { nearbyOpen = false }, modifier = Modifier.semantics { contentDescription = "Vissza" }) { Text("←", fontSize = 26.sp) }
-                    else if (settingsOpen) IconButton(onClick = { if (diagnosticsOpen) diagnosticsOpen = false else if (trafficSettingsOpen) trafficSettingsOpen = false else if (routeSettingsOpen) routeSettingsOpen = false else if (fuelSettingsOpen) fuelSettingsOpen = false else settingsOpen = false },
-                        modifier = Modifier.semantics { contentDescription = "Vissza" }) { Text("←", fontSize = 26.sp) }
-                    else IconButton(onClick = { settingsOpen = true; fuelSettingsOpen = false; routeSettingsOpen = false; trafficSettingsOpen = false },
-                        modifier = Modifier.semantics { contentDescription = "Kapcsolat és beállítások" }) { Text("⚙", fontSize = 28.sp) }
-                    if (state.active) TextButton(onClick = stop) { Text("Leállítás") }
-                }
-                if (state.carUnavailable && !settingsOpen && tab == 4) {
-                    Text("Nincs kapcsolat az autóval", color = Amber, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(bottom = 12.dp))
-                }
-                if (nearbyOpen) NearbyScreen()
-                else if (settingsOpen) {
-                    if (diagnosticsOpen) DiagnosticsScreen()
-                    else if (trafficSettingsOpen) TrafficSettingsScreen()
-                    else if (routeSettingsOpen) RouteSettingsScreen(controller)
-                    else if (fuelSettingsOpen) FuelSettingsScreen(controller, state)
-                    else {
-                        TextButton(onClick = { diagnosticsOpen = true }) { Text("Hibajelentés · Sentry →") }
-                        TextButton(onClick = { trafficSettingsOpen = true }) { Text("Útinform →") }
-                        TextButton(onClick = { routeSettingsOpen = true }) { Text("Útvonal és WebDAV →") }
-                        TextButton(onClick = { fuelSettingsOpen = true }) { Text("Fogyasztás és autó beállításai →") }
-                        ConnectionScreen(controller, state, autoSurface, onStarted = { settingsOpen = false; tab = 0 })
-                    }
-                } else when (tab) {
-                    0 -> TelemetryScreen(state, parkingPreview = parkingPreview, onAccounts = { accountsOpen = true }, onNearby = { nearbyOpen = true }, onConnect = { settingsOpen = true; fuelSettingsOpen = false; routeSettingsOpen = false })
-                    1 -> FuelScreen(controller, state)
-                    2 -> JournalScreen(controller, state)
-                    3 -> MaintenanceScreen(state.journal.journeys)
-                    4 -> radioContent?.invoke()
                 }
             }
         }
@@ -145,20 +140,23 @@ private fun Status(state: DashboardState) {
 }
 
 @Composable
-private fun TelemetryScreen(state: DashboardState, parkingPreview: Boolean, onAccounts: () -> Unit, onNearby: () -> Unit, onConnect: () -> Unit) {
+private fun TelemetryScreen(controller: DashboardController, state: DashboardState, parkingPreview: Boolean, odo: OdometerReading?, appearance: CarAppearance,
+    onService: () -> Unit, onAccounts: () -> Unit,
+    onOdometer: () -> Unit, onFuel: () -> Unit, onJournal: () -> Unit, onNearby: () -> Unit, onConnect: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val viewportHeight = maxHeight
         val columns = if (maxWidth >= 800.dp) 4 else if (maxWidth >= 600.dp) 3 else 2
-        LazyVerticalGrid(columns = GridCells.Fixed(columns), verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-            item(span = { GridItemSpan(maxLineSpan) }) { NearbySummary(onNearby) }
+        LazyVerticalGrid(columns = GridCells.Fixed(columns), verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                OutlinedButton(onClick = onAccounts, modifier = Modifier.fillMaxWidth()) { Text("Bejelentkezés és fiókok") }
+                Garage(state, odo, appearance, onOdometer, onFuel, onJournal, onConnect, viewportHeight)
             }
+            item(span = { GridItemSpan(maxLineSpan) }) { NearbySummary(onNearby) }
             item(span = { GridItemSpan(maxLineSpan) }) { ParkingCard(parkingPreview) }
-            item(span = { GridItemSpan(maxLineSpan) }) { Status(state) }
-            if (!state.active) item(span = { GridItemSpan(maxLineSpan) }) {
-                Button(onClick = onConnect, modifier = Modifier.fillMaxWidth()) { Text("Csatlakozás") }
+            item(key = "overview", span = { GridItemSpan(maxLineSpan) }) {
+                VehicleOverviewPanel(controller, state, odo?.km, onConnect, onService, onJournal, onAccounts)
             }
+            if (!state.showLiveMetrics) return@LazyVerticalGrid
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text("Fogyasztás", fontSize = 14.sp, color = Muted, modifier = Modifier.padding(top = 10.dp))
             }
@@ -218,14 +216,14 @@ private fun TelemetryScreen(state: DashboardState, parkingPreview: Boolean, onAc
 @Composable
 private fun MetricCard(label: String, value: String, unit: String, hint: String, accent: Color, hero: Boolean = false) {
     Surface(color = if (hero) Color(0xFF1B2B2C) else Panel, shape = RoundedCornerShape(20.dp)) {
-        Column(Modifier.fillMaxWidth().heightIn(min = if (hero) 167.dp else 147.dp).padding(18.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Text(label, color = Muted, fontSize = 10.sp, letterSpacing = 1.sp, fontWeight = FontWeight.Medium)
-            Column(Modifier.padding(vertical = 12.dp)) {
-                Text(value, color = accent, fontSize = if (hero) 43.sp else 34.sp, fontWeight = FontWeight.SemiBold,
+        Column(Modifier.fillMaxWidth().heightIn(min = if (hero) 122.dp else 109.dp).padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Text(label, color = Muted, fontSize = 10.sp, lineHeight = 12.sp, letterSpacing = .6.sp, fontWeight = FontWeight.Medium)
+            Column(Modifier.padding(vertical = 4.dp)) {
+                Text(value, color = accent, fontSize = if (hero) 34.sp else 28.sp, fontWeight = FontWeight.SemiBold,
                     style = TextStyle(fontFeatureSettings = "tnum"), maxLines = 1)
-                Text(unit, color = Muted, fontSize = 12.sp)
+                Text(unit, color = Muted, fontSize = 12.sp, lineHeight = 14.sp)
             }
-            Text(hint, color = if (hero) accent.copy(alpha = 0.9f) else Muted, fontSize = 10.sp,
+            Text(hint, color = if (hero) accent.copy(alpha = 0.9f) else Muted, fontSize = 10.sp, lineHeight = 13.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -241,33 +239,45 @@ private fun ConnectionScreen(controller: DashboardController, state: DashboardSt
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permission = controller.hasBluetoothPermission(); devices = controller.pairedDevices()
     }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Kapcsolat", fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-        OutlinedButton(onClick = {
-            val manager=android.appwidget.AppWidgetManager.getInstance(context)
-            if(manager.isRequestPinAppWidgetSupported) manager.requestPinAppWidget(android.content.ComponentName(context,CarWidget::class.java),null,null)
-            else android.widget.Toast.makeText(context,"Kezdőképernyő → Widgetek → ELM Dash · Autó",android.widget.Toast.LENGTH_LONG).show()
-        }) { Text("Autó-widget hozzáadása") }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Status(state)
-        Text("1. Párosítás a telefonon", fontWeight = FontWeight.SemiBold)
-        Text("Bluetooth Classic / SPP ELM327 adapter szükséges. Párosítsd az Android beállításaiban, majd válaszd ki alább. A Torque kapcsolatát előbb állítsd le.", color = Muted, fontSize = 14.sp)
-        OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) { Text("Bluetooth-beállítások") }
-        Text("2. Adapter kiválasztása", fontWeight = FontWeight.SemiBold)
-        Button(onClick = {
-            val needed = buildList {
-                if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
-                if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
-            }
-            if (needed.isNotEmpty()) launcher.launch(needed.toTypedArray())
-            else { permission = true; devices = controller.pairedDevices() }
-        }) { Text(if (permission) "Eszközlista frissítése" else "Bluetooth-hozzáférés engedélyezése") }
+        Text("OBD-adapter", fontWeight = FontWeight.SemiBold)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton(onClick = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) },
+                modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Bluetooth") }
+            Button(modifier = Modifier.weight(1.3f), contentPadding = PaddingValues(horizontal = 10.dp), onClick = {
+                val needed = buildList {
+                    if (Build.VERSION.SDK_INT >= 31) add(Manifest.permission.BLUETOOTH_CONNECT)
+                    if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+                }
+                if (needed.isNotEmpty()) launcher.launch(needed.toTypedArray())
+                else { permission = true; devices = controller.pairedDevices() }
+            }) { Text(if (permission) "Lista frissítése" else "Engedélyezés") }
+        }
         if (!permission) Text("A Közeli eszközök engedély szükséges a kapcsolathoz. Elutasítás után az alkalmazás rendszerbeállításaiban is engedélyezheted.", color = Amber, fontSize = 13.sp)
-        if (permission && devices.isEmpty()) Text("Nincs párosított eszköz. A demó adapter nélkül is elindítható.", color = Muted)
-        devices.forEach { (address, name) ->
-            Surface(onClick = { selected = address; controller.store.address = address }, color = if (address == selected) Color(0xFF283D30) else Panel, shape = RoundedCornerShape(14.dp)) {
-                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected == address, onClick = { selected = address; controller.store.address = address })
-                    Column { Text(name, fontWeight = FontWeight.Medium); Text(address, color = Muted, fontSize = 12.sp) }
+        if (permission && devices.isEmpty()) Text("Párosítsd az ELM327 adaptert a Bluetooth-beállításokban, majd frissítsd a listát.", color = Muted)
+        val currentDevice = devices.firstOrNull { it.first == selected }
+        var chooseAdapter by rememberSaveable { mutableStateOf(false) }
+        if (currentDevice != null) {
+            MenuRow(R.drawable.dash_bluetooth, currentDevice.second, currentDevice.first, expanded = chooseAdapter) {
+                chooseAdapter = !chooseAdapter
+            }
+        }
+        if (currentDevice == null || chooseAdapter) {
+            devices.forEach { (address, name) ->
+                Surface(onClick = {
+                    selected = address
+                    controller.store.address = address
+                    chooseAdapter = false
+                }, color = if (address == selected) Color(0xFF283D30) else Panel, shape = RoundedCornerShape(14.dp)) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 14.dp, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected == address, onClick = null)
+                        Column {
+                            Text(name, fontWeight = FontWeight.Medium)
+                            Text(address, color = Muted, fontSize = 12.sp)
+                        }
+                    }
                 }
             }
         }
@@ -303,15 +313,23 @@ private fun ConnectionScreen(controller: DashboardController, state: DashboardSt
                 Text("Kapcsolódás az Android Auto indulásakor", modifier = Modifier.padding(start = 12.dp))
             }
             Text("A kiválasztott OBD-adapter azonnal mentődik. Ha nem érhető el, az AA-kapcsolat alatt újrapróbálkozunk. A kézi Leállítás az aktuális AA-kapcsolatra szünetelteti az automatikát.", color = Muted, fontSize = 13.sp)
-            Text("Autós fejegység Bluetooth-eszköze", fontWeight = FontWeight.Medium)
-            Text("Válaszd a Carpuride-ot, hogy annak Bluetooth-csatlakozása a bezárt alkalmazást is felébressze. Ez külön eszköz az OBD-adaptertől.", color = Muted, fontSize = 13.sp)
-            devices.filter { it.first != selected }.forEach { (address, name) ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(headUnit == address, onClick = { headUnit = address; controller.store.headUnitAddress = address })
-                    Text(name)
+            Disclosure(R.drawable.dash_bluetooth, "Autós fejegység",
+                devices.firstOrNull { it.first == headUnit }?.second ?: if (headUnit.isBlank()) "Nincs kiválasztva" else "Mentett eszköz") {
+                Text("Válaszd a Carpuride-ot, hogy a Bluetooth-kapcsolat az alkalmazást is felébressze. A fejegység és az OBD-adapter két külön eszköz.", color = Muted, fontSize = 13.sp)
+                devices.filter { it.first != selected }.forEach { (address, name) ->
+                    Surface(onClick = { headUnit = address; controller.store.headUnitAddress = address }) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            RadioButton(headUnit == address, onClick = null)
+                            Text(name)
+                        }
+                    }
                 }
+                if (headUnit.isNotBlank()) TextButton(onClick = {
+                    headUnit = ""
+                    controller.store.headUnitAddress = ""
+                }) { Text("Fejegység-ébresztés törlése") }
             }
-            TextButton(onClick = { headUnit = ""; controller.store.headUnitAddress = "" }) { Text("Fejegység-ébresztés törlése") }
             Text(if (backgroundAllowed) "Háttérindítás engedélyezve" else "A megbízható háttérindításhoz egyszeri rendszerengedély szükséges.", color = if (backgroundAllowed) Lime else Amber)
             if (!backgroundAllowed) OutlinedButton(onClick = {
                 batteryLauncher.launch(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
@@ -319,10 +337,12 @@ private fun ConnectionScreen(controller: DashboardController, state: DashboardSt
             }) { Text("Automatikus háttérkapcsolat engedélyezése") }
             TextButton(onClick = { AutoObd.resume(context) }) { Text("Automatika folytatása") }
         }
-        Text("Android Auto", fontWeight = FontWeight.SemiBold)
-        Text(if (autoSurface == "media") "Az AA Média kísérleti változat az Android Auto médialejátszójában mutatja az adatokat. A cím a pillanatnyi és mai átlagfogyasztás; a műszerkép a fordulatszámot és vízhőfokot is mutatja. A Rádió lapon indítható valódi hanglejátszás az AA médiakártyájához. Az előző/következő gomb állomást vált; a rács gomb műszerlapot. Az automatikus kapcsolat a mentett adaptert használja. AA fejlesztői beállítások: Fejlesztői alkalmazásmód és Ismeretlen források. Ez nem hivatalos dashboard-kategória."
-            else if (autoSurface == "unsupported") "Ez az Auto Lab debug változat. A kísérleti dashboard külön Car App Library felületen jelenik meg, ha a host engedi. Előbb itt indíts OBD-kapcsolatot vagy demót. Az Unknown sources kapcsoló önmagában nem elég; részletek a README-ben."
-            else "A telefonos változat nem tartalmaz Auto-szolgáltatást. Az OBD-dashboard nem hivatalos Android Auto kategória. A projekthez külön Auto Lab debug build tartozik.", color = Muted, fontSize = 13.sp)
+        Disclosure(R.drawable.dash_bluetooth, "Párosítás és Android Auto") {
+            Text("Bluetooth Classic / SPP ELM327 adapter szükséges. Párosítás után válaszd ki az adaptert. A Torque kapcsolatát előbb állítsd le.", color = Muted, fontSize = 14.sp)
+            Text(if (autoSurface == "media") "Az AA Média kísérleti változat az Android Auto médialejátszójában mutatja az adatokat. A cím a pillanatnyi és mai átlagfogyasztás; a műszerkép a fordulatszámot és vízhőfokot is mutatja. A Rádió lapon indítható valódi hanglejátszás az AA médiakártyájához. Az előző/következő gomb állomást vált; a rács gomb műszerlapot. Az automatikus kapcsolat a mentett adaptert használja. AA fejlesztői beállítások: Fejlesztői alkalmazásmód és Ismeretlen források. Ez nem hivatalos dashboard-kategória."
+                else if (autoSurface == "unsupported") "Ez az Auto Lab debug változat. A kísérleti dashboard külön Car App Library felületen jelenik meg, ha a host engedi. Előbb itt indíts OBD-kapcsolatot. Az Unknown sources kapcsoló önmagában nem elég; részletek a README-ben."
+                else "A telefonos változat nem tartalmaz Auto-szolgáltatást. Az OBD-dashboard nem hivatalos Android Auto kategória. A projekthez külön Auto Lab debug build tartozik.", color = Muted, fontSize = 13.sp)
+        }
         Spacer(Modifier.height(20.dp))
     }
 }
@@ -332,12 +352,13 @@ private fun FuelSettingsScreen(controller: DashboardController, state: Dashboard
     var profile by remember { mutableStateOf(controller.store.fuelSettings.profile) }
     var factor by remember { mutableFloatStateOf(controller.store.fuelSettings.correction.toFloat()) }
     var efficiency by remember { mutableFloatStateOf(controller.store.fuelSettings.volumetricEfficiency.toFloat()) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Autó és fogyasztás", fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("Android Auto • Kalos 1.2", fontWeight = FontWeight.SemiBold)
         Text("2005 • 1.2 8V szívó benzines • kézi váltó", color = Blue, fontSize = 14.sp)
-        Text("Zöld pipa: kedvező fordulatszám. Sárga ↑ / ↓: fel- vagy visszaváltás megfontolható. Kék: melegedő motor. Piros: magas vízhőfok. Szürke: nincs friss adat.", color = Muted, fontSize = 13.sp)
-        Text("A jelzés terhelésből és becsült fokozatból készül, nem gyári váltásjelző. A vízhőfok nem olajhőmérséklet. Valódi autós finomhangolás még szükséges.", color = Muted, fontSize = 12.sp)
+        Disclosure(R.drawable.dash_gauge, "Android Auto jelzései") {
+            Text("Zöld pipa: kedvező fordulatszám. Sárga ↑ / ↓: fel- vagy visszaváltás megfontolható. Kék: melegedő motor. Piros: magas vízhőfok. Szürke: nincs friss adat.", color = Muted, fontSize = 13.sp)
+            Text("A jelzés terhelésből és becsült fokozatból készül, nem gyári váltásjelző. A vízhőfok nem olajhőmérséklet. Valódi autós finomhangolás még szükséges.", color = Muted, fontSize = 12.sp)
+        }
         HorizontalDivider(color = Panel)
         Text("Fogyasztás forrása", fontWeight = FontWeight.SemiBold)
         Text("Elsőként az ECU üzemanyagáramát (015E), majd a mért MAF-ot használjuk. A Kalos profil MAF nélkül a friss MAP, RPM és IAT adatokból becsül. A MAP-becslés nem gyári fogyasztásmérés.", color = Muted, fontSize = 14.sp)
@@ -371,7 +392,7 @@ private fun FuelSettingsScreen(controller: DashboardController, state: Dashboard
 @Composable
 internal fun TripDetails(trip: TripSummary) {
     Surface(color = Panel, shape = RoundedCornerShape(20.dp)) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Detail("Mért távolság", "${number(trip.distanceKm, 2)} km")
             Detail("Mért üzemanyag", "${number(trip.fuelLiters, 3)} l")
             Detail("Átlag a közös adatszakaszokon", "${number(trip.averageL100)} l/100 km")
@@ -385,7 +406,7 @@ internal fun TripDetails(trip: TripSummary) {
 
 @Composable
 private fun Detail(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, Modifier.weight(1f), color = Muted, fontSize = 13.sp)
         Text(value, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }

@@ -16,15 +16,12 @@ import java.util.Locale
 
 @Composable
 internal fun StatisticsPanel(log: JourneyLogState) {
-    var expanded by remember { mutableStateOf(false) }
     var period by remember { mutableStateOf(StatisticsPeriod.DAY) }
     var end by remember { mutableStateOf(LocalDate.now()) }
     var selected by remember { mutableIntStateOf(11) }
-    val rows=remember(log,period,end) { JournalStatistics.buckets(log,period,end) }
-    fun number(v:Double?)=v?.let { String.format(Locale.forLanguageTag("hu-HU"),"%.2f",it) } ?: "—"
-    Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
-        TextButton(onClick={expanded=!expanded}) { Text(if(expanded) "Statisztikák bezárása" else "Tankolási és közlekedési diagramok") }
-        if(expanded) {
+    Disclosure(R.drawable.dash_gauge, "Tankolási és útdiagramok") {
+        val rows=remember(log,period,end) { JournalStatistics.buckets(log,period,end) }
+        fun number(v:Double?)=v?.let { String.format(Locale.forLanguageTag("hu-HU"),"%.2f",it) } ?: "—"
         Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) { StatisticsPeriod.entries.forEach { p ->
             FilterChip(selected=period==p,onClick={period=p;selected=11},label={Text(p.label)})
         } }
@@ -58,6 +55,5 @@ internal fun StatisticsPanel(log: JourneyLogState) {
         }
         Text(if(rows[selected].incomplete) "A kijelölt időszak részleges / becsült adatokat tartalmaz." else "Csak a rögzített adatok szerepelnek.",style=MaterialTheme.typography.bodySmall)
         Text("Az utak az indulás helyi napjához tartoznak, a hét hétfőn kezdődik. Az átlag az együtt mért liter / kilométer arányából készül. A pont (—) adathiány, nem nulla. Az összesítés a megőrzött 200 út és 100 tankolás alapján készül; régebbi törölt adatok nem állíthatók vissza.",style=MaterialTheme.typography.bodySmall)
-        }
-    } }
+    }
 }

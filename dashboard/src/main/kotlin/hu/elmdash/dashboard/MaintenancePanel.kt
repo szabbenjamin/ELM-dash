@@ -31,18 +31,15 @@ private fun ServiceBox(content: @Composable ColumnScope.() -> Unit) {
     Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
 }
 @Composable
-internal fun MaintenanceScreen(journeys: List<JourneyRecord>) {
+internal fun MaintenanceScreen(journeys: List<JourneyRecord>, savedOdo: Double?, onOdometer: () -> Unit) {
     val context = LocalContext.current
     val store = remember { MaintenanceStore(context) }
     val prefs = remember { context.getSharedPreferences("elm-maintenance", android.content.Context.MODE_PRIVATE) }
     var weather by remember { mutableStateOf(prefs.getBoolean("weather", false)) }
     var entries by remember { mutableStateOf(store.entries()) }
     var inspection by remember { mutableStateOf(store.inspectionDue) }
-    var savedOdo by remember { mutableStateOf(store.odometer) }
-    var odo by rememberSaveable { mutableStateOf(store.odometer?.toString().orEmpty()) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var editId by rememberSaveable { mutableStateOf<String?>(null) }
-    var settings by rememberSaveable { mutableStateOf(false) }
     var name by rememberSaveable { mutableStateOf("Olaj és olajszűrő") }
     var date by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
     var km by rememberSaveable { mutableStateOf("") }
@@ -55,32 +52,36 @@ internal fun MaintenanceScreen(journeys: List<JourneyRecord>) {
     val today = LocalDate.now()
     var from by rememberSaveable { mutableStateOf(today.withDayOfYear(1).toString()) }
     var to by rememberSaveable { mutableStateOf(today.toString()) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Szerviz", style = MaterialTheme.typography.headlineMedium)
-        ServiceBox {
-            Text("Szervizköltségek", style = MaterialTheme.typography.titleLarge)
-            for (year in listOf(today.year, today.year - 1)) {
-                val records = entries.filter { it.performed.year == year }
-                val total = if (records.isNotEmpty() && records.all { it.costHuf == null }) "—" else "${amount(records.sumOf { it.costHuf ?: 0.0 })} Ft"
-                Text("$year · $total", style = MaterialTheme.typography.titleLarge)
-                Text("${records.size} szerviz · ${records.count { it.costHuf == null }} költség nélkül", style = MaterialTheme.typography.bodySmall)
-            }
-            Text("Csak a külön összegként rögzített költségeket adjuk össze.", style = MaterialTheme.typography.bodySmall)
-        }
-        ServiceBox {
-            Text("Műszaki vizsga", style = MaterialTheme.typography.titleLarge)
-            Text(inspection?.let { "Esedékes: ${it.label()}" } ?: "Még nincs megadva határidő")
-            if (inspectionSoon(inspection, today)) Text("Műszaki vizsga esedékes – egyeztess időpontot!", color = MaterialTheme.colorScheme.tertiary)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        MenuRow(R.drawable.dash_camera, "Kilométeróra", savedOdo?.let { "${it.kmLabel()} km" } ?: "Óraállás rögzítése", onClick = onOdometer)
+        Button(onClick = {
+            editId = null; name = "Olaj és olajszűrő"; date = today.toString(); km = ""; cost = ""; interval = ""; months = ""; note = ""; error = null; editing = true
+        }, modifier = Modifier.fillMaxWidth()) { Text("Új szerviz rögzítése") }
+        val soon = inspectionSoon(inspection, today)
+        Disclosure(R.drawable.dash_tool, "Műszaki vizsga",
+            inspection?.let { if (soon) "Esedékes · ${it.label()}" else it.label() } ?: "Határidő megadása", highlight = soon) {
+            if (soon) Text("Műszaki vizsga esedékes – egyeztess időpontot!", color = MaterialTheme.colorScheme.tertiary)
             ServiceDate("Határidő megadása", inspection ?: today.plusYears(2)) { inspection = it; store.inspectionDue = it }
             ServiceDate("Sikeres vizsga dátuma", today) {
                 if (!it.isAfter(today)) { inspection = it.plusYears(2); store.inspectionDue = inspection; error = null }
                 else error = "Elvégzett vizsga nem lehet jövőbeli."
             }
-            Text("Sikeres vizsgától 2 évvel számolunk; a hivatalos lejáratot a Határidő megadásával pontosíthatod. Előjelzés 6 héttől, naponta; értesítési engedély szükséges.", style = MaterialTheme.typography.bodySmall)
+            Text("Sikeres vizsgától 2 évvel számolunk. A hivatalos lejáratot a határidő megadásával pontosíthatod. Hat héttel előtte naponta értesítünk, ha engedélyezted.",
+                style = MaterialTheme.typography.bodySmall)
         }
-        Button(onClick = {
-            editId = null; name = "Olaj és olajszűrő"; date = today.toString(); km = ""; cost = ""; interval = ""; months = ""; note = ""; error = null; editing = true
-        }, modifier = Modifier.fillMaxWidth()) { Text("Új szerviz rögzítése") }
+        fun yearlyTotal(year: Int): String {
+            val records = entries.filter { it.performed.year == year }
+            return if (records.isNotEmpty() && records.all { it.costHuf == null }) "—"
+                else "${amount(records.sumOf { it.costHuf ?: 0.0 })} Ft"
+        }
+        Disclosure(R.drawable.dash_book, "Szervizköltségek", "${today.year} · ${yearlyTotal(today.year)}") {
+            for (year in listOf(today.year, today.year - 1)) {
+                val records = entries.filter { it.performed.year == year }
+                Text("$year · ${yearlyTotal(year)}", style = MaterialTheme.typography.titleMedium)
+                Text("${records.size} szerviz · ${records.count { it.costHuf == null }} költség nélkül", style = MaterialTheme.typography.bodySmall)
+            }
+            Text("Csak a külön összegként rögzített költségeket adjuk össze.", style = MaterialTheme.typography.bodySmall)
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         if (editing) Dialog(onDismissRequest = { editing = false }) {
           Column(Modifier.verticalScroll(rememberScrollState())) { ServiceBox {
@@ -107,25 +108,32 @@ internal fun MaintenanceScreen(journeys: List<JourneyRecord>) {
             }
         }
         } }
-        Text("Elvégzett szervizek · legújabb elöl", style = MaterialTheme.typography.titleLarge)
-        if (entries.isEmpty()) Text("Még nincs rögzített szerviz.")
+        Text("Elvégzett szervizek", style = MaterialTheme.typography.titleMedium)
+        if (entries.isEmpty()) Text("Még nincs rögzített szerviz.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val latestIds = remember(entries) { store.latest().map { it.id }.toSet() }
         entries.forEach { entry ->
-            ServiceBox {
-                Text(entry.name, style = MaterialTheme.typography.titleLarge)
-                Text("${entry.performed.label()} · ${amount(entry.odometerKm)} km")
-                Text(entry.costHuf?.let { "${amount(it)} Ft" } ?: "Költség nincs megadva", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                val next = listOfNotNull(entry.intervalKm?.let { "${amount(entry.odometerKm + it)} km" }, entry.intervalMonths?.let { entry.performed.plusMonths(it.toLong()).label() })
-                if (next.isNotEmpty()) Text("Következő: ${next.joinToString(" vagy ")}")
-                if (entry.soon(today, savedOdo) && store.latest().any { it.id == entry.id }) Text(if (entry.due(today, savedOdo)) "Esedékes" else "Hamarosan esedékes", color = MaterialTheme.colorScheme.tertiary)
-                if (entry.note.isNotBlank()) Text(entry.note)
-                Row {
-                    TextButton(onClick = { editId = entry.id; name = entry.name; date = entry.performed.toString(); km = entry.odometerKm.toString(); cost = entry.costHuf?.toString().orEmpty(); interval = entry.intervalKm?.toString().orEmpty(); months = entry.intervalMonths?.toString().orEmpty(); note = entry.note; editing = true }) { Text("Szerkesztés") }
-                    TextButton(onClick = { delete = entry }) { Text("Törlés") }
+            key(entry.id) {
+                val next = listOfNotNull(entry.intervalKm?.let { "${amount(entry.odometerKm + it)} km" },
+                    entry.intervalMonths?.let { entry.performed.plusMonths(it.toLong()).label() })
+                val due = entry.id in latestIds && entry.soon(today, savedOdo)
+                val label = when {
+                    !due -> entry.name
+                    entry.due(today, savedOdo) -> "${entry.name} · Esedékes"
+                    else -> "${entry.name} · Hamarosan esedékes"
+                }
+                val price = entry.costHuf?.let { " · ${amount(it)} Ft" }.orEmpty()
+                Disclosure(R.drawable.dash_tool, label, "${entry.performed.label()} · ${amount(entry.odometerKm)} km$price", highlight = due) {
+                    if (next.isNotEmpty()) Text("Következő: ${next.joinToString(" vagy ")}")
+                    if (entry.costHuf == null) Text("Költség nincs megadva")
+                    if (entry.note.isNotBlank()) Text(entry.note)
+                    Row {
+                        TextButton(onClick = { editId = entry.id; name = entry.name; date = entry.performed.toString(); km = entry.odometerKm.toString(); cost = entry.costHuf?.toString().orEmpty(); interval = entry.intervalKm?.toString().orEmpty(); months = entry.intervalMonths?.toString().orEmpty(); note = entry.note; editing = true }) { Text("Szerkesztés") }
+                        TextButton(onClick = { delete = entry }) { Text("Törlés") }
+                    }
                 }
             }
         }
-        ServiceBox {
-            Text("Utak két dátum között", style = MaterialTheme.typography.titleLarge)
+        Disclosure(R.drawable.dash_road, "Utak két dátum között") {
             ServiceDate("Ettől", LocalDate.parse(from)) { from = it.toString() }
             ServiceDate("Eddig", LocalDate.parse(to)) { to = it.toString() }
             if (LocalDate.parse(to).isBefore(LocalDate.parse(from))) Text("A záró dátum legyen a kezdő dátum után.")
@@ -135,11 +143,7 @@ internal fun MaintenanceScreen(journeys: List<JourneyRecord>) {
             }
             Text("Mindkét dátum beleszámít, az indulás napja szerint. Csak a helyben megőrzött, lezárt utak (legfeljebb 200); nem a teljes kilométeróra-változás.", style = MaterialTheme.typography.bodySmall)
         }
-        TextButton(onClick = { settings = !settings }) { Text("Kilométeróra és emlékeztetők") }
-        if (settings) ServiceBox {
-            OutlinedTextField(odo, { odo = it }, Modifier.fillMaxWidth(), label = { Text("Aktuális kilométeróra (km)") })
-            Button(onClick = { val n = odo.replace(',', '.').toDoubleOrNull(); if (n != null && n.isFinite() && n >= 0) { store.odometer = n; savedOdo = n; error = null } else error = "Érvényes kilométeróra szükséges." }) { Text("Kilométeróra mentése") }
-            Text("Kézzel frissítendő. Szervizelőjelzés: 30 nap vagy 500 km.", style = MaterialTheme.typography.bodySmall)
+        Disclosure(R.drawable.dash_gauge, "Guminyomás-emlékeztető", if (weather) "Bekapcsolva" else "Kikapcsolva") {
             Row { Switch(weather, { weather = it; prefs.edit().putBoolean("weather", it).apply(); hu.elmdash.connection.MaintenanceWorker.schedule(context) }); Text("Időjárásos guminyomás-emlékeztető") }
             Text("Open-Meteo: a legutóbbi parkolóhely kb. 1 km-re kerekített helyét használja. 7 °C alatt vagy 10 °C lehűléskor, legfeljebb hetente szól. Hely és internet nélkül nincs jelzés.", style = MaterialTheme.typography.bodySmall)
         }

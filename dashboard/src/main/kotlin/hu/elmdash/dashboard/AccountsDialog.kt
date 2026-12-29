@@ -92,6 +92,7 @@ private fun AccountList(controller: DashboardController, open: (String) -> Unit)
         OutlinedButton({ open("WebDAV") }, Modifier.fillMaxWidth(), enabled = job == null) {
             Text(if (route.password.isBlank()) "WebDAV-belépés" else "WebDAV-fiók módosítása")
         }
+        if (route.password.isNotBlank()) BackupControls()
         HorizontalDivider()
         Text("Útinform · NAP", style = MaterialTheme.typography.titleMedium)
         Text(when {
@@ -156,5 +157,33 @@ private fun WebDavLogin(controller: DashboardController, done: () -> Unit) {
                     } finally { busy = false }
                 }
             }) { Text(if (busy) "Ellenőrzés…" else "Belépés és mentés") }
+    }
+}
+
+@Composable
+internal fun BackupControls() {
+    val context = LocalContext.current
+    var enabled by remember { mutableStateOf(AppBackup.enabled(context)) }
+    var status by remember { mutableStateOf(AppBackup.status(context)) }
+    var error by remember { mutableStateOf(false) }
+    LaunchedEffect(enabled) {
+        while (isActive) {
+            status = AppBackup.status(context)
+            delay(2000)
+        }
+    }
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        Text("Napi adatmentés", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        Switch(enabled, { value ->
+            error = runCatching { AppBackup.configure(context, value) }.isFailure
+            enabled = AppBackup.enabled(context)
+        })
+    }
+    Text("A mentett WebDAV-cél ELM-Dash-mentes mappájába kerül az útnapló, a beállítások, a GPS-adatok és a blokkfotók. Három váltott ZIP, jelszavak nélkül, nem díjköteles hálózaton.",
+        style = MaterialTheme.typography.bodySmall)
+    if (error) Text("Előbb mentsd a WebDAV-belépési adatokat.", color = MaterialTheme.colorScheme.error)
+    if (status.isNotBlank()) Text(status, style = MaterialTheme.typography.bodySmall)
+    if (enabled) OutlinedButton(onClick = { AppBackup.now(context) }, modifier = Modifier.fillMaxWidth()) {
+        Text("Mentés most")
     }
 }

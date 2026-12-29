@@ -8,6 +8,22 @@ import java.time.LocalDate
 /** Local settings and the last observation only; a new process never silently resumes an old trip. */
 class SessionStore(context: Context) {
     private val prefs = context.getSharedPreferences("elm-dashboard", Context.MODE_PRIVATE)
+    var carAppearance: CarAppearance
+        get() {
+            val plate = prefs.getString("carPlate", null).orEmpty().let(CarAppearance::normalizedPlate)
+            val color = prefs.getInt("carPaintRgb", CarAppearance.RED)
+            return CarAppearance(plate.takeIf(CarAppearance::validPlate).orEmpty(),
+                color.takeIf { it in 0..0xFFFFFF } ?: CarAppearance.RED,
+                prefs.getString("carName", null).orEmpty().trim().take(CarAppearance.MAX_NAME_LENGTH),
+                prefs.getBoolean("tintedRearWindows", true))
+        }
+        set(value) {
+            prefs.edit().putString("carPlate", CarAppearance.normalizedPlate(value.plate))
+                .putInt("carPaintRgb", value.rgb)
+                .putString("carName", value.name.trim().take(CarAppearance.MAX_NAME_LENGTH))
+                .putBoolean("tintedRearWindows", value.tintedRearWindows).apply()
+        }
+
     var autoConnect: Boolean
         get() = prefs.getBoolean("autoConnect", false)
         set(value) { prefs.edit().putBoolean("autoConnect", value).apply() }

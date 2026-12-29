@@ -3,18 +3,17 @@ package hu.elmdash.dashboard
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import hu.elmdash.connection.DashboardController
@@ -36,32 +35,9 @@ private fun duration(seconds: Double): String {
 }
 
 @Composable
-internal fun TankCard(tank: TankEstimate, range: RangeEstimate, onOpen: (() -> Unit)? = null) {
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Becsült üzemanyagszint", fontWeight = FontWeight.SemiBold)
-            Text(tank.percent?.let { "≈${value(it, 0)} %  •  ≈${value(tank.remainingLiters)} / 45 l" } ?: "Még nincs teletankolás megadva",
-                fontSize = if (tank.percent != null) 27.sp else 16.sp, color = MaterialTheme.colorScheme.primary)
-            Text(range.displayKm?.let { "Becsült hatótáv: ≈$it km" } ?: "Becsült hatótáv: —",
-                fontSize = 21.sp, color = MaterialTheme.colorScheme.primary)
-            Text(if (range.km != null) "${value(range.averageL100)} l/100 km • ${range.basis}" + if (range.uncertain) " • bizonytalan" else ""
-                else if (tank.remainingLiters == null) "Előbb jelöld a teletankolást."
-                else "Legalább 1 km fogyasztással együtt mért szakasz szükséges.", fontSize = 12.sp)
-            Text("Óvatos becslés: ${value(tank.reserveLiters)} l tartalék levonva. Tanult szorzó: ${value(tank.learnedFactor, 3)}× (${tank.learningSamples} értékelhető tankolás).", fontSize = 12.sp)
-            tank.percent?.let { LinearProgressIndicator(progress = { (it / 100).toFloat() }, modifier = Modifier.fillMaxWidth()) }
-            Text(if (tank.hasGaps) "Bizonytalan: volt nem megfigyelt fogyasztás. A valós szint alacsonyabb is lehet."
-                else "45 literes Kalos-tank. A teletankolástól megfigyelt fogyasztás alapján, nem tankszenzorból.",
-                color = if (tank.hasGaps) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-            if (onOpen != null) TextButton(onClick = onOpen) { Text("Tankolás és útnapló") }
-        }
-    }
-}
-
-@Composable
 internal fun JournalScreen(controller: DashboardController, state: DashboardState) {
     val log = state.journal
     var resetDialog by rememberSaveable { mutableStateOf(false) }
-    var dailyExpanded by rememberSaveable { mutableStateOf(false) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -78,23 +54,19 @@ internal fun JournalScreen(controller: DashboardController, state: DashboardStat
             exportMessage = if (ok) "A CSV napló mentve." else "A fájl nem menthető. Próbáld újra másik helyre."
         }
     }
-    LazyColumn(verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(bottom = 24.dp)) {
-        item { Text("Napló", fontSize = 26.sp, fontWeight = FontWeight.SemiBold) }
-        item { StatisticsPanel(log) }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
         item {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Mai nap • ${state.today}", fontWeight = FontWeight.SemiBold)
-                    Text("${value(state.daily.distanceKm, 2)} km • ${if (state.daily.containsEstimate) "≈" else ""}${value(state.daily.averageL100)} l/100 km", fontSize = 22.sp)
-                    Text("${value(state.daily.fuelLiters, 2)} l • ${duration(state.daily.observedSeconds)}" + if (state.daily.hasGaps) " • részleges" else "", fontSize = 14.sp)
-                    TextButton(onClick = { dailyExpanded = !dailyExpanded }) { Text(if (dailyExpanded) "Napi részletek bezárása" else "Napi részletek") }
-                    if (dailyExpanded) {
-                        TripDetails(state.daily)
-                        Text("A mai utak összesítése, éjfélkor új nap kezdődik. A demó külön számol.", fontSize = 12.sp)
-                    }
-                }
+            val daily = state.daily
+            val summary = if (!daily.started) "Még nincs mért út"
+                else "${value(daily.distanceKm, 2)} km · ${if (daily.containsEstimate) "≈" else ""}${value(daily.averageL100)} l/100 km" +
+                    if (daily.hasGaps) " · részleges" else ""
+            Disclosure(R.drawable.dash_road, "Ma · ${state.today}", summary) {
+                Text("${value(daily.fuelLiters, 2)} l · ${duration(daily.observedSeconds)}", fontSize = 14.sp)
+                TripDetails(daily)
+                Text("A napi összesítés éjfélkor újraindul. A demó külön számol.", style = MaterialTheme.typography.bodySmall)
             }
         }
+        item { StatisticsPanel(log) }
         log.active?.let { record -> item(key = "active:${record.id}") { JourneyCard(record, active = true) } }
         if (state.simulated) item {
             Text("Aktuális demómérés", fontWeight = FontWeight.SemiBold)
@@ -105,46 +77,62 @@ internal fun JournalScreen(controller: DashboardController, state: DashboardStat
         }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("Utazások", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+                Text("Utazások", fontWeight = FontWeight.Bold, fontSize = 17.sp, modifier = Modifier.align(Alignment.CenterVertically))
                 TextButton(onClick = { exporter.launch("elm-utnaplo-${state.today}.csv") }, enabled = log.journeys.isNotEmpty() || log.active != null) { Text("CSV mentése") }
             }
             exportMessage?.let { Text(it, fontSize = 12.sp) }
-            Text("Az utolsó 200 valódi mérés. Indulás járó motornál; lezárás leállításkor, új motorindításkor vagy tartós kapcsolatvesztéskor. A korábbi verziók útjai nem rekonstruálhatók.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
+            if (log.journeys.isNotEmpty()) Text("${log.journeys.size} mentett út · legfeljebb 200",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         if (log.journeys.isEmpty() && log.active == null) item {
             Text("Még nincs naplózott út. A következő valódi OBD-mérés automatikusan ide kerül.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         items(log.journeys, key = { it.id }) { JourneyCard(it) }
-
     }
     if (resetDialog) AlertDialog(onDismissRequest = { resetDialog = false }, title = { Text("Új mérés indítása?") },
         text = { Text("Az aktuális út lezárul és új mérés kezdődik. A napi összesítés és a mentett utak megmaradnak.") },
         confirmButton = { TextButton(onClick = { controller.resetTrip(); resetDialog = false }) { Text("Nullázás") } },
         dismissButton = { TextButton(onClick = { resetDialog = false }) { Text("Mégse") } })
-
-
 }
 
 @Composable
 private fun JourneyCard(record: JourneyRecord, active: Boolean = false) {
     var expanded by rememberSaveable(record.id) { mutableStateOf(false) }
-    val t = record.summary; val s = record.stats
-    Card(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (active) "Folyamatban • ${date(record.startedAtMs)}" else date(record.startedAtMs), fontWeight = FontWeight.SemiBold)
-            Text("${value(t.distanceKm, 2)} km • ${if (t.containsEstimate) "≈" else ""}${value(t.averageL100)} l/100 km", fontSize = 22.sp)
-            Text("${duration(record.durationSeconds)} • ${value(t.fuelLiters, 2)} l" + if (t.hasGaps) " • részleges" else "", fontSize = 14.sp)
-            Text(record.estimatedCostHuf?.let { "Becsült benzinköltség: ≈${value(it, 0)} Ft" }
-                ?: "Benzinköltség: — (nincs használható ár vagy fogyasztásadat)", fontSize = 16.sp,
-                color = MaterialTheme.colorScheme.primary)
-            record.petrolPrice?.let { price ->
-                Text("Benzin: ${value(price.hufPerLiter)} Ft/l • " + (if (price.sourceUrl == PetrolPrice.MANUAL_SOURCE) "Saját tankolás" else "Holtankoljak.hu") +
-                    (if (price.sourceUrl == PetrolPrice.MANUAL_SOURCE) "\nTankolás: " else "\nÁr lekérve: ") + date(price.fetchedAtMs) + (if (price.cached) " • korábbi mentett ár" else "") +
-                    (if (price.appliedAfterStart) "\nUtólag rögzített ár" else ""), fontSize = 12.sp)
+    val t = record.summary
+    var priceDetails by rememberSaveable(record.id) { mutableStateOf(false) }
+    Surface(onClick = { expanded = true }, shape = RoundedCornerShape(15.dp)) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text((if (active) "Folyamatban · " else "") + date(record.startedAtMs), Modifier.weight(1f),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                DashIcon(R.drawable.dash_map, "Út részletei és térkép", 18, Coral)
             }
-            TextButton(onClick = { expanded = true }) { Text("Út részletei és térkép") }
+            val cost = record.estimatedCostHuf?.let { "≈${value(it, 0)} Ft" } ?: "— Ft"
+            val price = record.petrolPrice
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("${value(t.distanceKm, 2)}\u00a0km  ·  ${if (t.containsEstimate) "≈" else ""}${value(t.averageL100)}\u00a0l/100\u00a0km",
+                        fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Text("${duration(record.durationSeconds)} · ${value(t.fuelLiters, 2)} l" +
+                        if (t.hasGaps) " · részleges" else "", style = MaterialTheme.typography.bodyMedium)
+                }
+                if (price == null) Text(cost, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                else TextButton(onClick = { priceDetails = !priceDetails }, contentPadding = PaddingValues(0.dp)) {
+                    Text(cost)
+                    Box(Modifier.rotate(if (priceDetails) -90f else 90f)) {
+                        DashIcon(R.drawable.dash_chevron, "Benzinköltség részletei", 16)
+                    }
+                }
+            }
+            if (priceDetails && price != null) {
+                val source = if (price.sourceUrl == PetrolPrice.MANUAL_SOURCE) "Saját tankolás" else "Holtankoljak.hu"
+                Text("${value(price.hufPerLiter)} Ft/l · $source · ${date(price.fetchedAtMs)}" +
+                    (if (price.cached) " · korábbi mentett ár" else "") +
+                    (if (price.appliedAfterStart) " · utólag rögzített ár" else ""), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
     if (expanded) JourneyDialog(record) { expanded = false }

@@ -77,7 +77,6 @@ fun RouteSettingsScreen(controller: DashboardController) {
         }
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Útvonal és WebDAV", style = MaterialTheme.typography.headlineSmall)
         Text("Járó motornál másodpercenként mentjük az elérhető OBD-adatokat, percenként GPS-helyzetet kérünk. A fájl pontos helyeket és időpontokat tartalmaz. Demóban nem készül útvonalfájl.")
         Row { Switch(record, { record = it }); Text("Útvonal- és részletes adatnapló", Modifier.padding(12.dp)) }
         Text("Az OBD-napló a jelenleg olvasott standard PID-eket tartalmazza, minőség- és frissességjelzéssel. Nem teljes szervizdiagnosztika: ABS, légzsák, gyártóspecifikus modulok és hibakód-lekérdezés nincs benne.")
@@ -104,6 +103,7 @@ fun RouteSettingsScreen(controller: DashboardController) {
                 .onSuccess { message = "Mentve. A GPS-beállítás érvényesítéséhez indítsd újra az OBD-kapcsolatot." }
                 .onFailure { message = it.message ?: "A beállítás nem menthető." }
         }) { Text("Beállítások mentése") }
+        BackupControls()
         Text(status)
         if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.primary)
         OutlinedButton(onClick = { controller.retryRouteUploads(); message = "A mentett célhelyhez tartozó függő utak újrapróbálása ütemezve." }) { Text("Feltöltés újrapróbálása") }

@@ -1,6 +1,6 @@
 # Fejlesztő agentek belépési pontja
 
-Ez az ELM Dash Android-projekt. A felhasználó elsődleges célpontja **Android Auto**, a telefon kísérőfelület. Az aktuális átadás dátuma 2026-12-25, appverzió 0.27.1.
+Ez a Chevrolet Kalos (korábban Kis pirosom és ELM Dash) Android-projekt. A felhasználó elsődleges célpontja **Android Auto**, a telefon kísérőfelület. Az aktuális átadás dátuma 2026-12-29, appverzió 0.32.0.
 
 ## Kezdés
 
@@ -50,7 +50,7 @@ A felhasználó telefonjára a 0.27.0 verziótól mindig az alábbi, ellenőrzö
 - Nap = helyi naptári nap, éjféli forduló. Út ettől független. Demó soha ne írja felül a valódi napot, tankot vagy útnaplót.
 - Friss RPM hiányában 180 s az út türelmi ideje; folyamatos 0 RPM esetén 120 s. A szolgáltatás-élettartam ne előzze meg a késleltetett lezárást.
 - Automatikus OBD/radio indulásnál a felhasználó kézi leállítása/szüneteltetése elsőbbséget kap.
-- Telefonos alsó menü: Műszerfal, Üzemanyag, Napló, Szerviz, Rádió (ha a változat támogatja). Kapcsolat a jobb felső fogaskeréken. Napi adatok és útnapló egy oldalon.
+- Telefonos alsó menü: Műszerfal, Üzemanyag, Napló, Szerviz, Rádió (ha a változat támogatja). Kapcsolat a Műszerfal → Csatlakozás vagy a fogaskerék → OBD-kapcsolat útvonalon. A fogaskerék rövid beállításlistát nyit. A menüket és a visszalépést a DashboardNavigation.kt és az ElmDashboard.kt kezeli. Napi adatok és útnapló egy oldalon.
 - Az AA dashboard médiafelületen kísérleti integráció. Ne ígérj hivatalos támogatást, garantált 1/3-os elrendezést vagy Play-elfogadást.
 
 ## Munkavégzés és ellenőrzés
@@ -88,3 +88,19 @@ Felhasználói kérésre 10 s-ig az utolsó sikeres érték használható a kije
 
 ## 0.19.0 — blokkfeldolgozás ChatGPT-belépéssel
 Lásd [RECEIPT_CHATGPT.md](docs/RECEIPT_CHATGPT.md). Felhasználói döntés: felhős képfelismerés a ChatGPT-csomag keretéből, külön API-ra automatikus váltás nélkül. Fotó csak explicit feldolgozásra küldhető; eredmény szerkeszthető javaslat, mentéshez teletank megerősítés szükséges. Tokeneket/nyugtákat soha ne commitolj. Helyi OCR megmarad.
+
+## 0.29.0 — Kis pirosom
+
+A telefonos Műszerfal tetején az alapból piros, 2005-ös, ötajtós Chevrolet Kalos forgatható. A saját 3D-hálót a `python3 scripts/kalos.py` állítja elő. A forrást és a csomagolt `kalos.bin` fájlt együtt frissítsd. Az átnevezés a csomagazonosítót, az aláírókulcsot, a tárhelyeket és a WebDAV-útvonalakat nem érinti.
+
+Az óraállásra valódi, élő OBD-kapcsolat és friss, mért 0 km/h mellett lehet emlékeztetni. A fényképből származó érték javaslat. Mentéshez mindig kell a felhasználó jóváhagyása, a ChatGPT-nek küldéshez külön gombnyomás.
+
+## 0.31.0 — Rendszám és szín
+
+A rendszámot és a fényezést a Beállítások → Rendszám és szín oldal menti a `SessionStore.carAppearance` mezőbe. A megjelenés mentése ne nullázzon mérést, és ne változtassa meg a fogyasztási profilt. A rendszám személyes adat. Ne kerüljön a modellbe, a forráskódba, naplóüzenetbe vagy képernyőképbe. Teszthez csak kitalált rendszámot használj emulátoron. A tábla mérete és helye a `scripts/kalos.py` és a `kalos_frag.glsl` fájlban összetartozik.
+
+## 0.32.0 — Chevrolet Kalos
+
+- A fogaskerék → Autó neve és megjelenése szerkesztőből kerül a saját név a Műszerfal tetejére. Az alkalmazásnév és az üres név alapértéke Chevrolet Kalos. A modell hátsó sötétítése alapból be van kapcsolva. A modell világítása és animációja kizárólag helyi látvány.
+- Kapcsolat nélkül az élő műszerek rejtve maradnak. A parkolóhely utáni összesítés a lezárt utakon alapul. A kézi OBD-kódolvasás csak friss, mért 0 km/h-nál és valódi élő kapcsolaton futhat. Csak olvasás engedélyezett, a közös munkamenetben.
+- Az eltéréskeresés alapból helyi. A járműelemzéshez csak kifejezett gombnyomásra küldhető számszerű műszaki összesítés és szűrt kódlista. Saját név, rendszám, útvonal vagy helyadat nem továbbítható az elemzéshez.

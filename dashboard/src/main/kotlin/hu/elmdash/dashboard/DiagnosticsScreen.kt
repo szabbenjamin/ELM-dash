@@ -1,6 +1,8 @@
 package hu.elmdash.dashboard
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -14,8 +16,7 @@ fun DiagnosticsScreen() {
     var enabled by remember { mutableStateOf(Diagnostics.enabled(context)) }
     var dsn by remember { mutableStateOf(Diagnostics.dsn(context)) }
     var status by remember { mutableStateOf("") }
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Hibajelentés · Sentry", style = MaterialTheme.typography.headlineSmall)
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Opcionális hibajelentés saját Sentry szerverre vagy Sentry Cloudba. Összeomlások, alkalmazáslefagyások és kezelt naplózási hibák; app-/Android-verzió és műszaki hibaverem.")
         Row { Switch(enabled, { enabled = it }); Text("Hibajelentések küldése", Modifier.padding(12.dp)) }
         OutlinedTextField(dsn, { dsn = it }, label = { Text("Projekt DSN (HTTPS)") }, modifier = Modifier.fillMaxWidth())
